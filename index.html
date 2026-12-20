@@ -71,6 +71,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .to-top{position:fixed;right:16px;bottom:16px;z-index:30;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);box-shadow:0 2px 8px rgba(20,27,46,.18);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
   .to-top.show{opacity:1;visibility:visible;transform:none}
   .to-top:hover{color:var(--ink);border-color:var(--muted)}
+  .hist summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:4px 0}
+  .hist summary::-webkit-details-marker{display:none}
+  .hist summary::before{content:"\25B8";color:var(--accent);font-size:1.1rem;transition:transform .15s}
+  .hist[open] summary::before{transform:rotate(90deg)}
+  .hist summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
   .opt{position:relative;display:block;cursor:pointer}
   .opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
   .opt span{display:block;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
@@ -242,12 +247,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
       <figure class="chart" style="margin:0"><h3 id="ch-m-t"></h3><div id="ch-m"></div></figure>
     </div>
     <ul class="legend" id="legend"></ul>
-    <div class="hist">
-      <h3 data-i="histH">Your readings</h3>
-      <p class="msg" id="sync-status" aria-live="polite" style="margin:0 0 8px"></p>
+    <details class="hist noprint-open">
+      <summary><h3 data-i="histH">Your readings</h3></summary>
+      <p class="msg" id="sync-status" aria-live="polite" style="margin:8px 0"></p>
       <p id="cloud-note" hidden></p>
       <div class="scroll"><table id="hist-table"></table></div>
-    </div>
+    </details>
   </section>
 
   <style>
@@ -383,7 +388,7 @@ en:{
  title:'Holiday bonus planner',
  sub:'Plan your online hours to reach the Holiday Bonus 2026 goals. Goal period: Dec 16 to Dec 29, 23:59 (CET).',
  inH:'Your numbers right now',
- hoursL:'Online hours so far',printBtn:'🖨️ Print',topBtn:'↑ Top',printedOn:'Printed on {d}',hoursHint:'Total since Dec 16, as the dashboard shows it. Member Chat time does not count. You can type 18.5, 18h30 or 18h 11 min.',
+ hoursL:'Online hours so far',printBtn:'🖨️ Print',topBtn:'↑ Top',lowAsk:'Careful: the value you entered is lower than the previous one.\n{what}\n\nAre you sure?',lowHrs:'Hours: {a} (before: {b})',lowMem:'Members: {a} (before: {b})',printedOn:'Printed on {d}',hoursHint:'Total since Dec 16, as the dashboard shows it. Member Chat time does not count. You can type 18.5, 18h30 or 18h 11 min.',
  membersL:'New paying members so far',membersHint:'As the dashboard shows it.',
  maxL:'Maximum hours I accept per day',maxHow:'(drag the slider to adjust, or type the number directly in the box)',maxHint:'Between 1 and 12. Around 8 is a comfortable ceiling.',
  tierL:'Goal I am aiming for',
@@ -443,7 +448,7 @@ ro:{
  title:'Planificator bonus de sărbători',
  sub:'Planifică-ți orele online pentru a atinge obiectivele Bonusului de sărbători 2026. Perioada obiectivelor: 16 – 29 decembrie, 23:59 (CET).',
  inH:'Cifrele tale de acum',
- hoursL:'Ore online până acum',printBtn:'🖨️ Tipărește',topBtn:'↑ Sus',printedOn:'Tipărit la {d}',hoursHint:'Totalul de la 16 decembrie, așa cum apare în tabloul de bord. Timpul din Member Chat nu se numără. Poți scrie 18,5, 18h30 sau 18h 11 min.',
+ hoursL:'Ore online până acum',printBtn:'🖨️ Tipărește',topBtn:'↑ Sus',lowAsk:'Atenție: valoarea introdusă este mai mică decât cea anterioară.\n{what}\n\nEști sigură?',lowHrs:'Ore: {a} (înainte: {b})',lowMem:'Membri: {a} (înainte: {b})',printedOn:'Tipărit la {d}',hoursHint:'Totalul de la 16 decembrie, așa cum apare în tabloul de bord. Timpul din Member Chat nu se numără. Poți scrie 18,5, 18h30 sau 18h 11 min.',
  membersL:'Membri noi plătitori până acum',membersHint:'Așa cum apare în tabloul de bord.',
  maxL:'Maximum de ore pe zi pe care le accept',maxHow:'(trage de cursor pentru a ajusta sau scrie direct numărul în casetă)',maxHint:'Între 1 și 12. Aproximativ 8 este un plafon confortabil.',
  tierL:'Obiectivul pe care îl vizez',
@@ -503,7 +508,7 @@ fr:{
  title:"Planificateur du bonus de fin d'année",
  sub:"Planifiez vos heures en ligne pour atteindre les objectifs du Holiday Bonus 2026. Période des objectifs : du 16 au 29 décembre, 23 h 59 (CET).",
  inH:"Vos chiffres du moment",
- hoursL:"Heures en ligne jusqu'à présent",printBtn:"🖨️ Imprimer",topBtn:"↑ Haut",printedOn:"Imprimé le {d}",hoursHint:"Total depuis le 16 décembre, tel qu'affiché sur le tableau de bord. Le temps passé en Member Chat ne compte pas. Vous pouvez taper 18,5, 18h30 ou 18h 11 min.",
+ hoursL:"Heures en ligne jusqu'à présent",printBtn:"🖨️ Imprimer",topBtn:"↑ Haut",lowAsk:"Attention : la valeur saisie est inférieure à la précédente.\n{what}\n\nEs-tu sûre ?",lowHrs:"Heures : {a} (avant : {b})",lowMem:"Membres : {a} (avant : {b})",printedOn:"Imprimé le {d}",hoursHint:"Total depuis le 16 décembre, tel qu'affiché sur le tableau de bord. Le temps passé en Member Chat ne compte pas. Vous pouvez taper 18,5, 18h30 ou 18h 11 min.",
  membersL:"Nouveaux membres payants jusqu'à présent",membersHint:"Tel qu'affiché sur le tableau de bord.",
  maxL:"Maximum d'heures que j'accepte par jour",maxHow:"(faites glisser la barre pour ajuster, ou tapez directement le nombre dans la case)",maxHint:"Entre 1 et 12. Environ 8 est un plafond confortable.",
  tierL:"Objectif visé",
@@ -787,15 +792,29 @@ async function cloudSync(){
   finally{syncing=false;}
 }
 let logTimer=null;
-function scheduleLog(){
+function scheduleLog(now){
   clearTimeout(logTimer);
   logTimer=setTimeout(()=>{
     if(!(state.hours>0||state.members>0))return;
-    const t=Date.now(),r={t,h:state.hours,m:state.members},H=state.hist,last=H[H.length-1];
+    const t=Date.now(),H=state.hist,last=H[H.length-1];
+    // relevé précédent : si le dernier est tout récent, il va être remplacé, on compare à celui d'avant
+    const prev=last&&t-last.t<MERGE?H[H.length-2]:last;
+    const lowH=prev&&state.hours<prev.h-1e-9,lowM=prev&&state.members<prev.m;
+    if(lowH||lowM){
+      const a=document.activeElement&&document.activeElement.id;
+      if(!now&&(a==='in-hours'||a==='in-members'))return;   // elle est encore en train de taper : on attend qu'elle valide
+      const what=[lowH?T('lowHrs',{a:fmtHMin(state.hours),b:fmtHMin(prev.h)}):'',lowM?T('lowMem',{a:nf(state.members,0),b:nf(prev.m,0)}):''].filter(Boolean).join('\n');
+      if(!window.confirm(T('lowAsk',{what}))){
+        if(lowH)state.hours=prev.h;
+        if(lowM)state.members=prev.m;
+        syncInputs();commit();return;
+      }
+    }
+    const r={t,h:state.hours,m:state.members};
     if(last&&t-last.t<MERGE)H[H.length-1]=r;else H.push(r);
     state.pending.push(r);
     commit();cloudFlush();
-  },1200);
+  },now?0:1200);
 }
 const dayShort=t=>new Intl.DateTimeFormat(loc(),{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(t+HOUR));
 const fmtDT=t=>new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(t));
@@ -890,7 +909,8 @@ function init(){
   const touch=()=>{state.touched=true;state.stamp=Date.now();scheduleLog();};
   $('in-hours').addEventListener('input',e=>{const x=parseHours(e.target.value);e.target.setAttribute('aria-invalid',String(x===null||x>500));if(x===null||x>500)return;state.hours=x;touch();commit();});
   $('btn-print').addEventListener('click',()=>window.print());
-  $('in-hours').addEventListener('change',e=>{e.target.setAttribute('aria-invalid','false');e.target.value=fmtHMin(state.hours);});
+  $('in-hours').addEventListener('change',e=>{scheduleLog(true);e.target.setAttribute('aria-invalid','false');e.target.value=fmtHMin(state.hours);});
+  $('in-members').addEventListener('change',()=>scheduleLog(true));
   $('in-members').addEventListener('input',e=>{const x=parseInt(e.target.value,10);state.members=isFinite(x)&&x>0?x:0;touch();commit();});
   $('in-max-r').value=state.maxH;
   $('in-max-r').addEventListener('input',e=>{state.maxH=+e.target.value;$('in-max').value=state.maxH;commit();cfgChanged();});
