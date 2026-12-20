@@ -267,7 +267,9 @@ const HOUR=3600000, DAY=86400000;
 const START=Date.UTC(2026,11,15,23,0,0);   // Dec 16, 00:00 CET
 const END=START+14*DAY;                    // Dec 30, 00:00 CET (goal period ends Dec 29, 23:59)
 const HOLIDAYS=[8,9];                      // day index 8 = Dec 24, 9 = Dec 25
-const ACTIVE_FROM=Date.UTC(2026,11,19,10,0);   // 19 déc. 11:00 CET : début d'activité de la modèle (fin de matinée)
+const ACTIVE_DAY=3;   // indice du 19 déc. : premier jour d'activité de la modèle
+// Coefficient d'usure : d'un jour de prévision au suivant, le rythme quotidien est multiplié par 0,95 pendant les 3 premiers jours, puis par 0,85
+const wear=j=>j<=3?0.95:0.85;
 const TIERS=[{id:1,pct:15,hours:40,members:25,cap:500},{id:2,pct:30,hours:70,members:60,cap:1500}];
 
 // Spread `need` hours over the days, half an hour at a time, always giving the next half hour to the
@@ -298,11 +300,21 @@ function buildDays(s,now){
 function analyze(s,now){
   const over=now>=END;
   const {k0,leftToday,days,t}=buildDays(s,now);
-  const elapsed=Math.max(0,(t-Math.max(START,ACTIVE_FROM))/DAY);   // jours d'activité depuis que la modèle a commencé
+  const elapsed=Math.max(0,k0-ACTIVE_DAY+1);   // journées d'activité (19 déc. = 1), la journée en cours comptant en entier
   const daysLeft=Math.max(0,(END-Math.max(now,START))/DAY);
-  const pace=elapsed>=0.25?{h:s.hours/elapsed,m:s.members/elapsed}:null;
+  const pace=elapsed>=1?{h:s.hours/elapsed,m:s.members/elapsed}:null;   // moyenne par journée d'activité
   const yld=s.hours>=3?s.members/s.hours:null;
-  const proj=pace?{h:s.hours+Math.min(pace.h,s.maxH)*daysLeft,m:s.members+pace.m*daysLeft}:null;   // pas plus que le maximum quotidien
+  // Prévision cumulée : moyenne x coefficient d'usure, jour après jour (jours décochés = 0) ; le reste de la journée en cours n'est pas compté
+  const hs=(s.hist||[]).slice().sort((p,q)=>p.t-q.t),L0=hs.length?hs[hs.length-1]:null;
+  const fcH=[],fcM=[];
+  if(pace&&!over){
+    const t0=L0?L0.t:now,endToday=START+(k0+1)*DAY;
+    let vh=s.hours,vm=s.members;
+    fcH.push({t:t0,v:L0?L0.h:vh},{t:endToday,v:vh});fcM.push({t:t0,v:L0?L0.m:vm},{t:endToday,v:vm});
+    let c=1;   // facteur d'usure cumulé
+    for(let d=k0+1;d<=13;d++){c*=wear(d-k0);const f=c*(s.work[d]?1:0);vh+=pace.h*f;vm+=pace.m*f;fcH.push({t:START+(d+1)*DAY,v:vh});fcM.push({t:START+(d+1)*DAY,v:vm});}
+  }
+  const proj=fcH.length?{h:fcH[fcH.length-1].v,m:fcM[fcM.length-1].v}:null;
   const nW=days.filter(d=>d.cap>0).length;
   const tiers=TIERS.map(T=>{
     const needH=Math.max(0,T.hours-s.hours), needM=Math.max(0,T.members-s.members);
@@ -321,7 +333,7 @@ function analyze(s,now){
       perDayM:daysLeft>0?needM/daysLeft:null,
       maxReach:s.hours+days.reduce((a,d)=>a+d.cap,0)};
   });
-  return {over,k0,days,elapsed,daysLeft,pace,yld,proj,nW,tiers,leftToday};
+  return {over,k0,days,elapsed,daysLeft,pace,yld,proj,fcH,fcM,nW,tiers,leftToday};
 }
 // </logic>
 
@@ -347,7 +359,7 @@ en:{
  vDone:'Both goals of Tier 2 are already reached. Keep your account active until Jan 12 to earn the bonus.',
  kPace:'Your pace so far',vPace:'{h} h/day',sPace:'{m} new members/day over {d} days',
  kLeft:'Time left',sLeft:'Until Dec 29, 23:59 CET',sLeftLocal:'Your device: {x}',
- kProj:'If you keep this pace',vProj:'≈ {h} h',sProj:'≈ {m} new members by the end',
+ kProj:'Forecast with wear',vProj:'≈ {h} h',sProj:'≈ {m} new members by the end',
  nodata:'Not enough time elapsed yet',
  barH:'Online hours',barM:'New paying members',unitM:'members',
  tiersH:'Both goals compared',
@@ -377,7 +389,7 @@ en:{
  cloudEmpty:'Nothing saved in the cloud yet.',cloudErr:'Could not reach the cloud backup.',
  syncOk:'Cloud backup: last saved {t}.',syncWait:'Cloud backup: {n} waiting to be sent.',syncNone:'Cloud backup: nothing sent yet.',
  chartsH:'Progress over time',chH:'Cumulative online hours',chM:'Cumulative new paying members',
- lgRead:'Your readings',lgFc:'Forecast (slowing trend)',lgPlan:'Plan for the chosen tier',lgNeed:'Pace needed',lgGoal:'Tier goals',
+ lgRead:'Your readings',lgFc:'Forecast (average pace with wear)',lgPlan:'Plan for the chosen tier',lgNeed:'Pace needed',lgGoal:'Tier goals',
  chEmpty:'Enter your numbers above and the curve starts here.',
  histH:'Your readings',thDate:'Date',thHrs:'Hours',thMem:'Members',del:'Delete',delL:'Delete the reading of {d}',
  bkH:'Backup',bkHint:'Your readings are kept in this browser. Copy the backup to keep it or to move it to another device, then paste it in the box and restore.',
@@ -407,7 +419,7 @@ ro:{
  vDone:'Ambele obiective ale Nivelului 2 sunt deja atinse. Rămâi activă până pe 12 ianuarie ca să câștigi bonusul.',
  kPace:'Ritmul tău până acum',vPace:'{h} h/zi',sPace:'{m} membri noi/zi în {d} zile',
  kLeft:'Timp rămas',sLeft:'Până pe 29 decembrie, 23:59 CET',sLeftLocal:'Pe dispozitivul tău: {x}',
- kProj:'Dacă păstrezi ritmul',vProj:'≈ {h} h',sProj:'≈ {m} membri noi la final',
+ kProj:'Prognoză cu uzură',vProj:'≈ {h} h',sProj:'≈ {m} membri noi la final',
  nodata:'A trecut prea puțin timp',
  barH:'Ore online',barM:'Membri noi plătitori',unitM:'membri',
  tiersH:'Cele două obiective comparate',
@@ -437,7 +449,7 @@ ro:{
  cloudEmpty:'Nu există încă nimic salvat în cloud.',cloudErr:'Nu am putut contacta copia din cloud.',
  syncOk:'Copie în cloud: ultima salvare {t}.',syncWait:'Copie în cloud: {n} în așteptare.',syncNone:'Copie în cloud: încă nimic trimis.',
  chartsH:'Progresul în timp',chH:'Ore online cumulate',chM:'Membri noi plătitori cumulați',
- lgRead:'Cifrele tale',lgFc:'Prognoză (ritm care încetinește)',lgPlan:'Planul pentru nivelul ales',lgNeed:'Ritm necesar',lgGoal:'Obiectivele nivelurilor',
+ lgRead:'Cifrele tale',lgFc:'Prognoză (ritm mediu cu uzură)',lgPlan:'Planul pentru nivelul ales',lgNeed:'Ritm necesar',lgGoal:'Obiectivele nivelurilor',
  chEmpty:'Introdu cifrele de mai sus și curba începe aici.',
  histH:'Cifrele introduse',thDate:'Data',thHrs:'Ore',thMem:'Membri',del:'Șterge',delL:'Șterge cifrele din {d}',
  bkH:'Copie de siguranță',bkHint:'Cifrele tale sunt păstrate în acest browser. Copiază copia de siguranță ca s-o păstrezi sau s-o muți pe alt dispozitiv, apoi lipește-o în casetă și restaurează.',
@@ -467,7 +479,7 @@ fr:{
  vDone:"Les deux objectifs du palier 2 sont déjà atteints. Restez active jusqu'au 12 janvier pour gagner le bonus.",
  kPace:"Votre rythme jusqu'ici",vPace:"{h} h/jour",sPace:"{m} nouveaux membres/jour sur {d} jours",
  kLeft:"Temps restant",sLeft:"Jusqu'au 29 décembre, 23 h 59 CET",sLeftLocal:"Sur votre appareil : {x}",
- kProj:"Si vous gardez ce rythme",vProj:"≈ {h} h",sProj:"≈ {m} nouveaux membres à la fin",
+ kProj:"Prévision avec usure",vProj:"≈ {h} h",sProj:"≈ {m} nouveaux membres à la fin",
  nodata:"Trop peu de temps écoulé",
  barH:"Heures en ligne",barM:"Nouveaux membres payants",unitM:"membres",
  tiersH:"Les deux objectifs comparés",
@@ -497,7 +509,7 @@ fr:{
  cloudEmpty:"Rien n'est encore enregistré dans le cloud.",cloudErr:"Impossible de joindre la sauvegarde en ligne.",
  syncOk:"Sauvegarde en ligne : dernier enregistrement {t}.",syncWait:"Sauvegarde en ligne : {n} en attente d'envoi.",syncNone:"Sauvegarde en ligne : rien d'envoyé pour l'instant.",
  chartsH:"Progression dans le temps",chH:"Heures en ligne cumulées",chM:"Nouveaux membres payants cumulés",
- lgRead:"Vos relevés",lgFc:"Prévision (tendance qui ralentit)",lgPlan:"Planning du palier choisi",lgNeed:"Rythme nécessaire",lgGoal:"Objectifs des paliers",
+ lgRead:"Vos relevés",lgFc:"Prévision (rythme moyen avec usure)",lgPlan:"Planning du palier choisi",lgNeed:"Rythme nécessaire",lgGoal:"Objectifs des paliers",
  chEmpty:"Saisissez vos chiffres ci-dessus et la courbe commence ici.",
  histH:"Vos relevés",thDate:"Date",thHrs:"Heures",thMem:"Membres",del:"Supprimer",delL:"Supprimer le relevé du {d}",
  bkH:"Sauvegarde",bkHint:"Vos relevés sont conservés dans ce navigateur. Copiez la sauvegarde pour la garder ou la transférer sur un autre appareil, puis collez-la dans la zone et restaurez.",
@@ -777,22 +789,7 @@ function renderCharts(A,R,now){
   $('ch-m-t').textContent=T('chM');
   const PC=state.lang==='fr'?' %':'%';
   const ceil10=v=>Math.ceil(v/10)*10;
-  // Prévision : tangente aux derniers relevés, puis pente qui diminue (croissance qui ralentit)
-  const forecast=(key,slopeMax,tau)=>{
-    if(A.over||!H.length)return [];
-    const L=H[H.length-1],t0=L.t,v0=L[key];
-    // pente récente : entre le dernier relevé et le plus proche qui date d'au moins 10 min ; au moins le rythme moyen
-    let ref=null;for(let i=H.length-2;i>=0;i--){if(t0-H[i].t>=10*60000){ref=H[i];break;}}
-    const rec=ref?(v0-ref[key])/((t0-ref.t)/DAY):0;
-    const avg=A.pace?A.pace[key]:0;
-    let s=Math.max(rec,avg);
-    s=Math.min(Math.max(s,0),slopeMax);
-    const D=(END-t0)/DAY,pts=[];
-    for(let i=0;i<=40;i++){const d=D*i/40;pts.push({t:t0+d*DAY,v:v0+s*tau*(1-Math.exp(-d/tau))});}
-    return pts;
-  };
-  const planH=forecast('h',state.maxH,8),            // heures : ralentit peu (constante 8 jours)
-        planM=forecast('m',A.pace?Math.max(A.pace.m,3):10,1.5);   // membres : ralentit davantage (constante 1,5 jour), pente limitée au rythme moyen
+  const planH=A.fcH,planM=A.fcM;   // prévision calculée dans analyze()
   const fe=a=>a.length?a[a.length-1].v*1.03:0;
   const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05),Math.min(fe(planH),90)));
   const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05),Math.min(fe(planM),80)));
