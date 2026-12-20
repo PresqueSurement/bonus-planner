@@ -723,17 +723,19 @@ const fmtDT=t=>new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',mont
 
 function lineChart(o){
   const W=460,H=270,L=36,R=10,Tp=16,B=32;
-  const x=t=>L+(Math.min(Math.max(t,o.x0),END)-o.x0)/(END-o.x0)*(W-L-R);
+  const x1=o.x1||END;
+  const x=t=>L+(t-o.x0)/(x1-o.x0)*(W-L-R);
   const y=v=>Tp+(1-Math.min(v,o.max)/o.max)*(H-Tp-B);
   let g='';
   const G1=o.goals[0].v,G2=o.goals[1].v;
   g+='<rect class="zone z1" x="'+L+'" y="'+y(G2)+'" width="'+(W-L-R)+'" height="'+(y(G1)-y(G2))+'"/><rect class="zone z2" x="'+L+'" y="'+y(o.max)+'" width="'+(W-L-R)+'" height="'+(y(G2)-y(o.max))+'"/>';
   for(let v=0;v<=o.max;v+=o.step) g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
-  const stepD=Math.ceil((END-o.x0)/DAY/5);
-  for(let t=o.x0;t<=END;t+=stepD*DAY) g+='<text x="'+x(t)+'" y="'+(H-8)+'" text-anchor="middle">'+dayShort(t)+'</text>';
+  if(o.ticks){o.ticks.forEach(k=>{g+='<line class="gl" x1="'+x(k.t)+'" x2="'+x(k.t)+'" y1="'+Tp+'" y2="'+(H-B)+'"/><text x="'+x(k.t)+'" y="'+(H-8)+'" text-anchor="middle">'+k.l+'</text>';});}
+  else{const stepD=Math.ceil((END-o.x0)/DAY/5);
+  for(let t=o.x0;t<=END;t+=stepD*DAY) g+='<text x="'+x(t)+'" y="'+(H-8)+'" text-anchor="middle">'+dayShort(t)+'</text>';}
   o.goals.forEach((G,i)=>{g+='<line class="tg t'+(i+1)+'" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(G.v)+'" y2="'+y(G.v)+'"/><text class="gt t'+(i+1)+'" x="'+(i===0?W-R-4:L+6)+'" y="'+(y(G.v)-6)+'" text-anchor="'+(i===0?'end':'start')+'">'+G.label+'</text>';});
   const pts=a=>a.map(p=>x(p.t).toFixed(1)+','+y(p.v).toFixed(1)).join(' ');
-  if(o.plan&&o.plan.length>1) g+='<polyline class="pl" points="'+pts(o.plan)+'"/>';
+  if(o.plan&&o.plan.length>1) g+='<clipPath id="'+o.id+'"><rect x="'+L+'" y="0" width="'+(W-L-R)+'" height="'+H+'"/></clipPath><polyline class="pl" clip-path="url(#'+o.id+')" points="'+pts(o.plan)+'"/>';
   g+='<polyline class="ac" points="'+pts(o.data)+'"/>';
   o.data.forEach(p=>{
     g+='<g><title>'+fmtDT(p.t)+' : '+nf(p.v)+o.unit+'</title><circle cx="'+x(p.t)+'" cy="'+y(p.v)+'" r="14" fill="transparent"/><circle class="dot" cx="'+x(p.t)+'" cy="'+y(p.v)+'" r="6"/></g>';
@@ -748,7 +750,14 @@ function renderCharts(A,R,now){
   const H=state.hist.slice().sort((p,q)=>p.t-q.t);
   // le graphique commence au jour du premier relevé (minuit CET), pas avant
   const first=Math.min(H.length?H[0].t:now,now);
-  const x0=START+Math.min(13,Math.max(0,Math.floor((first-START)/DAY)))*DAY;
+  let x0=START+Math.min(13,Math.max(0,Math.floor((first-START)/DAY)))*DAY,x1=END,ticks=null;
+  const lastT=H.length?H[H.length-1].t:now,spanT=Math.max(lastT,now)-first;
+  if(H.length&&spanT<36*HOUR){   // peu de recul : on zoome sur les heures réellement couvertes
+    const wd=Math.max(4*HOUR,spanT*1.5);
+    x0=first-wd*0.08;x1=x0+wd;
+    const stepH=wd/HOUR<=6?1:wd/HOUR<=14?2:4,fm=new Intl.DateTimeFormat(loc(),{hour:'2-digit',minute:'2-digit'});
+    ticks=[];for(let t=Math.ceil(x0/(stepH*HOUR))*stepH*HOUR;t<=x1;t+=stepH*HOUR)ticks.push({t,l:fm.format(new Date(t))});
+  }
   $('ch-h-t').textContent=T('chH');
   $('ch-m-t').textContent=T('chM');
   const PC=state.lang==='fr'?' %':'%';
@@ -762,8 +771,8 @@ function renderCharts(A,R,now){
   }
   const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05)));
   const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05)));
-  $('ch-h').innerHTML=lineChart({x0:x0,title:T('chH'),unit:' h',max:mxH,step:10,goals:[{v:40,label:'Bonus 15'+PC+' · 40 h'},{v:70,label:'Bonus 30'+PC+' · 70 h'}],data:H.map(r=>({t:r.t,v:r.h})),plan:planH});
-  $('ch-m').innerHTML=lineChart({x0:x0,title:T('chM'),unit:'',max:mxM,step:10,goals:[{v:25,label:'Bonus 15'+PC+' · 25'},{v:60,label:'Bonus 30'+PC+' · 60'}],data:H.map(r=>({t:r.t,v:r.m})),plan:planM});
+  $('ch-h').innerHTML=lineChart({id:'clip-h',x0:x0,x1:x1,ticks:ticks,title:T('chH'),unit:' h',max:mxH,step:10,goals:[{v:40,label:'Bonus 15'+PC+' · 40 h'},{v:70,label:'Bonus 30'+PC+' · 70 h'}],data:H.map(r=>({t:r.t,v:r.h})),plan:planH});
+  $('ch-m').innerHTML=lineChart({id:'clip-m',x0:x0,x1:x1,ticks:ticks,title:T('chM'),unit:'',max:mxM,step:10,goals:[{v:25,label:'Bonus 15'+PC+' · 25'},{v:60,label:'Bonus 30'+PC+' · 60'}],data:H.map(r=>({t:r.t,v:r.m})),plan:planM});
   const sw=(cls,extra)=>'<svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" class="'+cls+'" '+(extra||'')+'/></svg>';
   $('legend').innerHTML=
     '<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--accent);stroke-width:2.5"/><circle cx="14" cy="5" r="4.5" style="fill:var(--accent);stroke:var(--surface);stroke-width:2"/></svg>'+T('lgRead')+'</li>'
