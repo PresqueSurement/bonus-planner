@@ -522,9 +522,8 @@ fr:{
 
 let state=null;
 const $=id=>document.getElementById(id);
-const SEED={t:Date.UTC(2026,11,20,15,0),h:12,m:21};   // relevé de départ : 20 déc., 16 h (CET)
 const MERGE=5*60000;                                    // deux saisies à moins de 5 min : la dernière remplace la précédente
-const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:'ro',touched:false,stamp:null,pending:[],pendingDel:[],synced:null,hist:[{...SEED}]};};
+const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:'ro',touched:false,stamp:null,pending:[],pendingDel:[],synced:null,hist:[]};};
 const KEY='holiday-bonus-planner-v1';
 const SYNC_URL='https://script.google.com/macros/s/AKfycbw9h3ObSipJNp1OXdr6qPS8NDH9hg_P0qRIEKm4z-VOmZptmJAVft5zYhFUx19hO4yg/exec';   // URL du script Google (Apps Script). Vide = sauvegarde en ligne désactivée.
 function loadLS(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
@@ -853,12 +852,6 @@ function start(d){
   state.work=Object.assign(defaults().work,state.work);
   if(!Array.isArray(state.hist))state.hist=defaults().hist;
   if(!Array.isArray(state.pending))state.pending=[];
-  if(!saved.migr1){
-    if(!state.hist.some(r=>r.t===SEED.t))state.hist.push({...SEED});
-    state.hist.sort((p,q)=>p.t-q.t);
-    state.pending.push({...SEED});
-    state.migr1=true;saveLS();
-  }
   init();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
