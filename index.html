@@ -659,6 +659,8 @@ function render(){
   }));
   restore(act);
 }
+// fetch avec délai maximum : une requête qui reste bloquée ne doit pas arrêter les envois suivants
+const fx=(u)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),15000);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t));};
 let cfgTimer=null;
 function cfgChanged(){state.cfgTs=Date.now();state.cfgDirty=true;saveLS();clearTimeout(cfgTimer);cfgTimer=setTimeout(cloudFlush,1500);}
 const cfgOut=()=>JSON.stringify({ts:state.cfgTs||0,maxH:state.maxH,tier:state.tier,work:Array.from({length:14},(_,k)=>state.work[k]?1:0).join('')});
@@ -677,17 +679,17 @@ async function cloudFlush(){
     while(state.pending.length){
       const r=state.pending[0];
       const u=SYNC_URL+'?action=add&t='+r.t+'&h='+r.h+'&m='+r.m+'&lang='+state.lang;
-      const j=await (await fetch(u)).json();
+      const j=await (await fx(u)).json();
       if(!j||!j.ok)throw new Error('refused');
       state.pending.shift();state.synced=Date.now();saveLS();
     }
     while(state.pendingDel.length){
-      const j=await (await fetch(SYNC_URL+'?action=del&t='+state.pendingDel[0])).json();
+      const j=await (await fx(SYNC_URL+'?action=del&t='+state.pendingDel[0])).json();
       if(!j||j.ok!==true)throw new Error('refused');
       state.pendingDel.shift();saveLS();
     }
     if(state.cfgDirty){
-      const j=await (await fetch(SYNC_URL+'?action=setcfg&v='+encodeURIComponent(cfgOut()))).json();
+      const j=await (await fx(SYNC_URL+'?action=setcfg&v='+encodeURIComponent(cfgOut()))).json();
       if(!j||j.ok!==true)throw new Error('refused');
       state.cfgDirty=false;saveLS();
     }
@@ -710,7 +712,7 @@ async function cloudSync(){
   if(!SYNC_URL||syncing)return;
   syncing=true;
   try{
-    const j=await (await fetch(SYNC_URL+'?action=list&_='+Date.now())).json();
+    const j=await (await fx(SYNC_URL+'?action=list&_='+Date.now())).json();
     if(typing())return;
     const rows=(j.hist||[]).filter(r=>isFinite(r.t)&&isFinite(r.h)&&isFinite(r.m)).sort((p,q)=>p.t-q.t);
     let changed=false;
