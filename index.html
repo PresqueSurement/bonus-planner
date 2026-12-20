@@ -51,6 +51,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .field label,.field .lbl{display:block;font-weight:700;margin-bottom:6px}
   .field input[type=number]{width:100%;font:700 1.35rem var(--font);padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
   .hint{margin:6px 0 0;font-size:.85rem;color:var(--muted)}
+  input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .field.wide{grid-column:1/-1}
+  .srow{display:flex;align-items:center;gap:16px}
+  .srow input[type=range]{flex:1;min-width:0;height:28px;accent-color:var(--accent);cursor:pointer}
+  .hbox{display:flex;align-items:center;gap:6px;font-weight:800;font-size:1.1rem}
+  .hbox input{width:5.2rem!important;text-align:center}
   .tiers-pick{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
   .opt{position:relative;display:block;cursor:pointer}
   .opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
@@ -75,35 +82,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
         <input type="number" id="in-members" inputmode="numeric" min="0" step="1">
         <p class="hint" data-i="membersHint"></p>
       </div>
-      <div class="field">
-        <label for="in-max" data-i="maxL">Maximum hours I accept per day</label>
-        <input type="number" id="in-max" inputmode="decimal" min="1" max="12" step="0.5">
+      <div class="field wide">
+        <label for="in-max" id="lbl-max" data-i="maxL">Maximum hours I accept per day</label>
+        <div class="srow">
+          <input type="range" id="in-max-r" min="1" max="12" step="0.5" aria-labelledby="lbl-max">
+          <span class="hbox"><input type="number" id="in-max" inputmode="decimal" min="1" max="12" step="0.5"><span aria-hidden="true">h</span></span>
+        </div>
         <p class="hint" data-i="maxHint"></p>
       </div>
     </div>
     <p class="note" id="in-note" aria-live="polite"></p>
-  </section>
-
-  <style>
-  .verdict{font-size:clamp(1.1rem,2.6vw,1.35rem);font-weight:700;line-height:1.35;margin:0}
-  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}
-  .tile{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
-  .tile .k{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-  .tile .v{font-size:1.5rem;font-weight:800;margin-top:4px}
-  .tile .s{font-size:.85rem;color:var(--muted);margin-top:2px}
-  .bars{display:grid;gap:22px;margin-top:20px}
-  .bar-h{display:flex;justify-content:space-between;font-weight:700;font-size:.95rem;margin-bottom:8px}
-  .track{position:relative;height:14px;border-radius:8px;background:var(--line);margin:0 10px}
-  .fill{position:absolute;inset:0 auto 0 0;border-radius:8px;background:var(--accent);transition:width .3s}
-  .tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.6}
-  .tick i{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.75rem;font-weight:700;color:var(--muted);white-space:nowrap}
-  .bars .bar{padding-bottom:18px}
-  </style>
-  <section class="card" aria-labelledby="h-where">
-    <h2 id="h-where" data-i="whereH">Where you stand</h2>
-    <p class="verdict" id="verdict" aria-live="polite"></p>
-    <div class="tiles" id="tiles"></div>
-    <div class="bars" id="bars"></div>
   </section>
 
   <style>
@@ -127,6 +115,28 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   <section class="card" aria-labelledby="h-tiers">
     <h2 id="h-tiers" data-i="tiersH">Both goals compared</h2>
     <div class="tier-grid" id="tier-cards"></div>
+  </section>
+
+  <style>
+  .verdict{font-size:clamp(1.1rem,2.6vw,1.35rem);font-weight:700;line-height:1.35;margin:0}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+  .tile .k{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .tile .v{font-size:1.5rem;font-weight:800;margin-top:4px}
+  .tile .s{font-size:.85rem;color:var(--muted);margin-top:2px}
+  .bars{display:grid;gap:22px;margin-top:20px}
+  .bar-h{display:flex;justify-content:space-between;font-weight:700;font-size:.95rem;margin-bottom:8px}
+  .track{position:relative;height:14px;border-radius:8px;background:var(--line);margin:0 10px}
+  .fill{position:absolute;inset:0 auto 0 0;border-radius:8px;background:var(--accent);transition:width .3s}
+  .tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.6}
+  .tick i{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.75rem;font-weight:700;color:var(--muted);white-space:nowrap}
+  .bars .bar{padding-bottom:18px}
+  </style>
+  <section class="card" aria-labelledby="h-where">
+    <h2 id="h-where" data-i="whereH">Where you stand</h2>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div class="tiles" id="tiles"></div>
+    <div class="bars" id="bars"></div>
   </section>
 
   <style>
@@ -678,7 +688,10 @@ function init(){
   const touch=()=>{state.touched=true;state.stamp=Date.now();scheduleLog();};
   $('in-hours').addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));state.hours=isFinite(x)&&x>0?x:0;touch();commit();});
   $('in-members').addEventListener('input',e=>{const x=parseInt(e.target.value,10);state.members=isFinite(x)&&x>0?x:0;touch();commit();});
-  $('in-max').addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));state.maxH=isFinite(x)?Math.min(12,Math.max(1,x)):8;commit();});
+  $('in-max-r').value=state.maxH;
+  $('in-max-r').addEventListener('input',e=>{state.maxH=+e.target.value;$('in-max').value=state.maxH;commit();});
+  $('in-max').addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));if(!isFinite(x))return;state.maxH=Math.min(12,Math.max(1,x));$('in-max-r').value=state.maxH;commit();});
+  $('in-max').addEventListener('change',()=>{$('in-max').value=state.maxH;});
   document.querySelectorAll('input[name=tier]').forEach(r=>r.addEventListener('change',e=>{state.tier=+e.target.value;commit();}));
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{state.lang=b.dataset.lang;commit();}));
   $('cloud-note').hidden=!SYNC_URL;
