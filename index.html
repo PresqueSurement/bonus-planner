@@ -42,6 +42,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <div class="lang" role="group" aria-label="Language">
       <button type="button" id="lang-en" data-lang="en" aria-pressed="true">English</button>
       <button type="button" id="lang-ro" data-lang="ro" aria-pressed="false">Română</button>
+      <button type="button" id="lang-fr" data-lang="fr" aria-pressed="false">Français</button>
     </div>
   </header>
 
@@ -408,18 +409,79 @@ ro:{
  careH:'Ritm sustenabil',
  care:['Fă o pauză de 5–10 minute în fiecare oră și una mai lungă după fiecare sesiune.','O sesiune durează cel mult aproximativ 3 ore. Păstrează cel puțin 30 de minute între sesiuni.','Lasă destule ore pentru somn. O zi liberă le face mai ușoare pe celelalte.'],
  fine:'Acestea sunt estimări. Widgetul din tabloul de bord se actualizează la 10–15 minute, iar evidențele LiveJasmin sunt cele finale. Un membru plătitor nou se numără doar dacă prima lui achiziție de la tine are loc în perioada obiectivelor și nu este rambursată. Bonusul se aplică veniturilor din 30 decembrie – 12 ianuarie; atingerea unui obiectiv mai devreme nu îl pornește mai devreme.'
-}};
+},
+fr:{
+ title:"Planificateur du bonus de fin d'année",
+ sub:"Planifiez vos heures en ligne pour atteindre les objectifs du Holiday Bonus 2026. Période des objectifs : du 16 au 29 décembre, 23 h 59 (CET).",
+ inH:"Vos chiffres du moment",
+ hoursL:"Heures en ligne jusqu'à présent",hoursHint:"Total depuis le 16 décembre, tel qu'affiché sur le tableau de bord. Le temps passé en Member Chat ne compte pas.",
+ membersL:"Nouveaux membres payants jusqu'à présent",membersHint:"Tel qu'affiché sur le tableau de bord.",
+ maxL:"Maximum d'heures que j'accepte par jour",maxHint:"Entre 1 et 12. Environ 8 est un plafond confortable.",
+ tierL:"Objectif visé",
+ t1:"Palier 1 · 15 %",t1d:"40 h et 25 membres. Bonus jusqu'à 500 $.",
+ t2:"Palier 2 · 30 %",t2d:"70 h et 60 membres. Bonus jusqu'à 1 500 $.",
+ example:"Valeurs d'exemple de la capture du 20 décembre. Remplacez-les par vos chiffres.",
+ stale:"Vos chiffres ont été saisis il y a {ago}. Mettez-les à jour pour des statistiques exactes.",
+ whereH:"Où vous en êtes",
+ over:"La période des objectifs est terminée. Le bonus est vérifié après le 12 janvier.",
+ vBoth:"Les deux paliers sont à portée. Le palier 2 (30 %) demande environ {a2} h par jour travaillé, le palier 1 (15 %) environ {a1} h.",
+ vOne:"Le palier 1 (15 %) est à portée, avec environ {a1} h par jour travaillé. Le palier 2 (30 %) ne l'est pas avec les réglages actuels.",
+ vRisk:"Les heures sont réalisables, mais le nombre de nouveaux membres paraît juste. Voyez les cartes ci-dessous.",
+ vNone:"Aucun palier n'est réalisable avec les réglages actuels. Voyez le planning ci-dessous pour ce qu'il faut changer.",
+ vDone:"Les deux objectifs du palier 2 sont déjà atteints. Restez active jusqu'au 12 janvier pour gagner le bonus.",
+ kPace:"Votre rythme jusqu'ici",vPace:"{h} h/jour",sPace:"{m} nouveaux membres/jour sur {d} jours",
+ kLeft:"Temps restant",sLeft:"Jusqu'au 29 décembre, 23 h 59 CET",sLeftLocal:"Sur votre appareil : {x}",
+ kProj:"Si vous gardez ce rythme",vProj:"≈ {h} h",sProj:"≈ {m} nouveaux membres à la fin",
+ nodata:"Trop peu de temps écoulé",
+ barH:"Heures en ligne",barM:"Nouveaux membres payants",
+ tiersH:"Les deux objectifs comparés",
+ cardT:"Palier {n} · {p} %",
+ chip:{reached:"Atteint",ok:"Réalisable",demanding:"Exigeant",risk:"Membres en danger",out:"Hors de portée"},
+ rH:"Heures",rM:"Nouveaux membres",rE:"Nouveaux membres estimés",rB:"Bonus",
+ hDone:"Atteint",hNone:"Aucun jour de travail sélectionné",hGo:"{n} h à faire, environ {a} h par jour travaillé",hShort:"Même au maximum, vous atteignez {m} h, soit {s} h de moins que l'objectif",
+ mDone:"Atteint",mGo:"{n} à trouver, environ {p} par jour (votre rythme : {r}/jour)",mGoNoPace:"{n} à trouver, environ {p} par jour",
+ eOne:"environ {n}",eRange:"environ {a} à {b}",eNone:"Pas encore assez de données",
+ bonusTxt:"{p} % des gains du 30 décembre au 12 janvier, jusqu'à {c} $",
+ planH:"Votre planning pour le palier {n}",
+ planSub:"Il reste {n} h à faire sur {d} {w} : environ {a} h par jour travaillé.",
+ planDone:"L'objectif d'heures de ce palier est déjà atteint. Gardez le rythme pour amener les membres qui manquent.",
+ planNoDay:"Aucun jour de travail n'est sélectionné. Cochez au moins un jour dans le tableau.",
+ wShort:"Avec ces réglages, vous pouvez atteindre {m} h au maximum, soit {s} h de moins que l'objectif. Pour combler l'écart : cochez davantage de jours de travail, augmentez le maximum quotidien ou visez l'autre palier.",
+ wHoliday:"Travailler aussi les 24 et 25 décembre ferait descendre la moyenne à {a} h par jour travaillé.",
+ wHeavy:"Plusieurs jours de suite à 7 h ou plus. Prévoyez une journée plus légère pour récupérer.",
+ wToday:"Il ne reste que {x} h aujourd'hui avant minuit (CET), la journée est donc plafonnée.",
+ thWork:"Je travaille",thDay:"Jour",thHours:"Heures",thSess:"Sessions",thTot:"Total d'heures après",
+ today:"Aujourd'hui",holiday:"Fête",rest:"Jour de repos",
+ lvl:{light:"Légère",steady:"Moyenne",heavy:"Chargée",vheavy:"Très chargée"},
+ workDay:"Je travaille le {d}",
+ foot:"Total prévu",footEnd:"Total au 29 décembre",
+ wd:["jour travaillé","jours travaillés"],
+ dur:"{d} j {h} h {m} min",
+ cloudBtn:"Restaurer depuis le cloud",cloudNote:"Chaque saisie est aussi enregistrée, avec l'heure à laquelle vous l'avez faite, dans un tableur en ligne tenu par la personne qui a configuré cette page.",
+ cloudEmpty:"Rien n'est encore enregistré dans le cloud.",cloudErr:"Impossible de joindre la sauvegarde en ligne.",
+ syncOk:"Sauvegarde en ligne : dernier enregistrement {t}.",syncWait:"Sauvegarde en ligne : {n} en attente d'envoi.",syncNone:"Sauvegarde en ligne : rien d'envoyé pour l'instant.",
+ chartsH:"Progression dans le temps",chH:"Heures en ligne cumulées",chM:"Nouveaux membres payants cumulés",
+ lgRead:"Vos relevés",lgPlan:"Planning du palier choisi",lgNeed:"Rythme nécessaire",lgGoal:"Objectifs des paliers",
+ chEmpty:"Saisissez vos chiffres ci-dessus et la courbe commence ici.",
+ histH:"Vos relevés",thDate:"Date",thHrs:"Heures",thMem:"Membres",del:"Supprimer",delL:"Supprimer le relevé du {d}",
+ bkH:"Sauvegarde",bkHint:"Vos relevés sont conservés dans ce navigateur. Copiez la sauvegarde pour la garder ou la transférer sur un autre appareil, puis collez-la dans la zone et restaurez.",
+ bkCopy:"Copier la sauvegarde",bkRestore:"Restaurer depuis le texte",bkCopied:"Copié",bkManual:"Sélectionnez le texte et copiez-le vous-même.",bkOk:"{n} relevés restaurés",bkErr:"Ce texte n'est pas une sauvegarde valide.",
+ careH:"Un rythme tenable",
+ care:["Faites une pause de 5 à 10 minutes chaque heure, et une plus longue après chaque session.","Une session dure environ 3 heures au maximum. Gardez au moins 30 minutes entre deux sessions.","Gardez assez d'heures pour dormir. Un jour de repos rend les autres jours plus faciles."],
+ fine:"Ce sont des estimations. Le widget du tableau de bord se met à jour toutes les 10 à 15 minutes et les relevés de LiveJasmin font foi. Un nouveau membre payant ne compte que si son premier achat auprès de vous a lieu pendant la période des objectifs et n'est pas remboursé. Le bonus s'applique aux gains du 30 décembre au 12 janvier ; atteindre un objectif plus tôt ne le déclenche pas plus tôt."
+}
+};
 
 let state=null;
 const $=id=>document.getElementById(id);
-const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:(navigator.language||'en').toLowerCase().startsWith('ro')?'ro':'en',touched:false,stamp:null,pending:[],synced:null,hist:[{t:Date.UTC(2026,11,20,15,30),h:12,m:21}]};};
+const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:(l=>l.startsWith('ro')?'ro':l.startsWith('fr')?'fr':'en')((navigator.language||'en').toLowerCase()),touched:false,stamp:null,pending:[],synced:null,hist:[{t:Date.UTC(2026,11,20,15,30),h:12,m:21}]};};
 const KEY='holiday-bonus-planner-v1';
 const SYNC_URL='https://script.google.com/macros/s/AKfycbw9h3ObSipJNp1OXdr6qPS8NDH9hg_P0qRIEKm4z-VOmZptmJAVft5zYhFUx19hO4yg/exec';   // URL du script Google (Apps Script). Vide = sauvegarde en ligne désactivée.
 function loadLS(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
 function saveLS(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 function commit(){saveLS();try{window.claude?.hot?.snapshot(()=>({state}));}catch(e){}render();}
 
-const loc=()=>state.lang==='ro'?'ro-RO':'en-GB';
+const loc=()=>state.lang==='ro'?'ro-RO':state.lang==='fr'?'fr-FR':'en-GB';
 const T=(k,v)=>{let s=I[state.lang][k];if(typeof s!=='string')return s;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;};
 const nf=(x,d=1)=>Number(x).toLocaleString(loc(),{maximumFractionDigits:d,minimumFractionDigits:0});
 function fmtHM(h){const m=Math.round(h*60),hh=Math.floor(m/60),mm=m%60;return mm?hh+' h '+String(mm).padStart(2,'0'):hh+' h';}
@@ -484,7 +546,7 @@ function render(){
      +'<div><dt>'+T('rH')+'</dt><dd>'+hl+'</dd></div>'
      +'<div><dt>'+T('rM')+'</dt><dd>'+ml+'</dd></div>'
      +'<div><dt>'+T('rE')+'</dt><dd>'+el+'</dd></div>'
-     +'<div><dt>'+T('rB')+'</dt><dd class="fine">'+T('bonusTxt',{p:r.T.pct,c:r.T.cap.toLocaleString(state.lang==='ro'?'ro-RO':'en-US')})+'</dd></div>'
+     +'<div><dt>'+T('rB')+'</dt><dd class="fine">'+T('bonusTxt',{p:r.T.pct,c:r.T.cap.toLocaleString(state.lang==='en'?'en-US':loc())})+'</dd></div>'
      +'</dl></article>';
   }).join('');
 
