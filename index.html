@@ -67,6 +67,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .tier-bar.stuck #tier-lbl,.tier-bar.stuck .opt small{display:none!important}
   .tier-bar.stuck .opt span{padding:8px 12px}
   .tier-bar.stuck .opt input:checked+span{padding:7px 11px}
+  .to-top{position:fixed;right:16px;bottom:16px;z-index:30;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);box-shadow:0 2px 8px rgba(20,27,46,.18);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
+  .to-top.show{opacity:1;visibility:visible;transform:none}
+  .to-top:hover{color:var(--ink);border-color:var(--muted)}
   .opt{position:relative;display:block;cursor:pointer}
   .opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
   .opt span{display:block;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
@@ -287,7 +290,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <p class="fineprint" data-i="fine"></p>
   </section>
 </main>
-<button type="button" id="to-top" class="to-top noprint" data-i="topBtn">↑ Top</button>
+<button type="button" id="to-top" class="to-top noprint" aria-label="Top" title="Top"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
 <script>
 // <logic>
@@ -594,6 +597,7 @@ function applyStatic(){
   document.documentElement.lang=state.lang;
   document.title=T('title');
   document.querySelectorAll('[data-i]').forEach(el=>{el.textContent=T(el.dataset.i);});
+  {const tb=$('to-top');if(tb){const l=T('topBtn').replace(/^[^A-Za-zĂ-ž]+/,'');tb.setAttribute('aria-label',l);tb.title=l;}}
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===state.lang)));
   $('care-list').innerHTML=I[state.lang].care.map(x=>'<li>'+x+'</li>').join('');
 }
