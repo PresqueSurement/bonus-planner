@@ -269,7 +269,7 @@ const END=START+14*DAY;                    // Dec 30, 00:00 CET (goal period end
 const HOLIDAYS=[8,9];                      // day index 8 = Dec 24, 9 = Dec 25
 const ACTIVE_DAY=3;   // indice du 19 déc. : premier jour d'activité de la modèle
 // Coefficient d'usure : d'un jour de prévision au suivant, le rythme quotidien est multiplié par 0,95 pendant les 3 premiers jours, puis par 0,85
-const wear=j=>j<=3?0.95:0.85;
+const wear=j=>Math.max(0,0.95-0.03*(j-1));   // coefficient d'usure du jour j après aujourd'hui : 0,95 puis -0,03 par jour, appliqué en cumulé
 const TIERS=[{id:1,pct:15,hours:40,members:25,cap:500},{id:2,pct:30,hours:70,members:60,cap:1500}];
 
 // Spread `need` hours over the days, half an hour at a time, always giving the next half hour to the
@@ -322,7 +322,7 @@ function analyze(s,now){
     let vh=s.hours,vm=s.members;
     fcH.push({t:t0,v:L0?L0.h:vh},{t:endToday,v:vh});fcM.push({t:t0,v:L0?L0.m:vm},{t:endToday,v:vm});
     let c=1;   // facteur d'usure cumulé
-    for(let d=k0+1;d<=13;d++){c*=wear(d-k0);const f=c*(s.work[d]?1:0);vh+=pace.h*f;vm+=pace.m*f;fcH.push({t:START+(d+1)*DAY,v:vh});fcM.push({t:START+(d+1)*DAY,v:vm});}
+    for(let d=k0+1;d<=13;d++){const g=Math.pow(wear(d-k0),1/3);for(let i=1;i<=3;i++){c*=g;const f=c*(s.work[d]?1:0)/3;vh+=pace.h*f;vm+=pace.m*f;const tt=START+d*DAY+i*DAY/3;fcH.push({t:tt,v:vh});fcM.push({t:tt,v:vm});}}
   }
   const proj=fcH.length?{h:fcH[fcH.length-1].v,m:fcM[fcM.length-1].v}:null;
   const nW=days.filter(d=>d.cap>0).length;
