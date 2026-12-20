@@ -302,7 +302,17 @@ function analyze(s,now){
   const {k0,leftToday,days,t}=buildDays(s,now);
   const elapsed=Math.max(0,k0-ACTIVE_DAY+1);   // journées d'activité (19 déc. = 1), la journée en cours comptant en entier
   const daysLeft=Math.max(0,(END-Math.max(now,START))/DAY);
-  const pace=elapsed>=1?{h:s.hours/elapsed,m:s.members/elapsed}:null;   // moyenne par journée d'activité
+  const hs0=(s.hist||[]).slice().sort((p,q)=>p.t-q.t);
+  let pace=elapsed>=1?{h:s.hours/elapsed,m:s.members/elapsed}:null,paceWin=false;   // par défaut : moyenne par journée d'activité
+  if(hs0.length>=2){   // fenêtre glissante de 24 h : gain entre le relevé d'il y a 24 h (interpolé) et le dernier
+    const e=hs0[hs0.length-1],tr=e.t-DAY;
+    if(hs0[0].t<=tr){
+      let a=hs0[0],b=hs0[0];
+      for(let i=0;i<hs0.length;i++){if(hs0[i].t<=tr)a=hs0[i];if(hs0[i].t>=tr){b=hs0[i];break;}}
+      const f=b.t===a.t?0:(tr-a.t)/(b.t-a.t);
+      pace={h:Math.max(0,e.h-(a.h+(b.h-a.h)*f)),m:Math.max(0,e.m-(a.m+(b.m-a.m)*f))};paceWin=true;
+    }
+  }
   const yld=s.hours>=3?s.members/s.hours:null;
   // Prévision cumulée : moyenne x coefficient d'usure, jour après jour (jours décochés = 0) ; le reste de la journée en cours n'est pas compté
   const hs=(s.hist||[]).slice().sort((p,q)=>p.t-q.t),L0=hs.length?hs[hs.length-1]:null;
@@ -333,7 +343,7 @@ function analyze(s,now){
       perDayM:daysLeft>0?needM/daysLeft:null,
       maxReach:s.hours+days.reduce((a,d)=>a+d.cap,0)};
   });
-  return {over,k0,days,elapsed,daysLeft,pace,yld,proj,fcH,fcM,nW,tiers,leftToday};
+  return {over,k0,days,elapsed,daysLeft,pace,paceWin,yld,proj,fcH,fcM,nW,tiers,leftToday};
 }
 // </logic>
 
@@ -357,7 +367,7 @@ en:{
  vRisk:'The hours are feasible, but the number of new members looks tight. Check the tier cards below.',
  vNone:'Neither tier is reachable with the current settings. See the plan below for what to change.',
  vDone:'Both goals of Tier 2 are already reached. Keep your account active until Jan 12 to earn the bonus.',
- kPace:'Your pace so far',vPace:'{h} h/day',sPace:'{m} new members/day over {d} days',
+ kPace:'Your pace so far',vPace:'{h} h/day',sPace:'{m} new members/day over {d} days',sPace24:'{m} new members/day, over the last 24 h',
  kLeft:'Time left',sLeft:'Until Dec 29, 23:59 CET',sLeftLocal:'Your device: {x}',
  kProj:'Forecast with wear',vProj:'≈ {h} h',sProj:'≈ {m} new members by the end',
  nodata:'Not enough time elapsed yet',
@@ -417,7 +427,7 @@ ro:{
  vRisk:'Orele sunt realizabile, dar numărul de membri noi pare la limită. Vezi cardurile de mai jos.',
  vNone:'Niciun nivel nu este realizabil cu setările actuale. Vezi planul de mai jos pentru ce poți schimba.',
  vDone:'Ambele obiective ale Nivelului 2 sunt deja atinse. Rămâi activă până pe 12 ianuarie ca să câștigi bonusul.',
- kPace:'Ritmul tău până acum',vPace:'{h} h/zi',sPace:'{m} membri noi/zi în {d} zile',
+ kPace:'Ritmul tău până acum',vPace:'{h} h/zi',sPace:'{m} membri noi/zi în {d} zile',sPace24:'{m} membri noi/zi, în ultimele 24 h',
  kLeft:'Timp rămas',sLeft:'Până pe 29 decembrie, 23:59 CET',sLeftLocal:'Pe dispozitivul tău: {x}',
  kProj:'Prognoză cu uzură',vProj:'≈ {h} h',sProj:'≈ {m} membri noi la final',
  nodata:'A trecut prea puțin timp',
@@ -477,7 +487,7 @@ fr:{
  vRisk:"Les heures sont réalisables, mais le nombre de nouveaux membres paraît juste. Voyez les cartes ci-dessous.",
  vNone:"Aucun palier n'est réalisable avec les réglages actuels. Voyez le planning ci-dessous pour ce qu'il faut changer.",
  vDone:"Les deux objectifs du palier 2 sont déjà atteints. Restez active jusqu'au 12 janvier pour gagner le bonus.",
- kPace:"Votre rythme jusqu'ici",vPace:"{h} h/jour",sPace:"{m} nouveaux membres/jour sur {d} jours",
+ kPace:"Votre rythme jusqu'ici",vPace:"{h} h/jour",sPace:"{m} nouveaux membres/jour sur {d} jours",sPace24:"{m} nouveaux membres/jour, sur les dernières 24 h",
  kLeft:"Temps restant",sLeft:"Jusqu'au 29 décembre, 23 h 59 CET",sLeftLocal:"Sur votre appareil : {x}",
  kProj:"Prévision avec usure",vProj:"≈ {h} h",sProj:"≈ {m} nouveaux membres à la fin",
  nodata:"Trop peu de temps écoulé",
@@ -597,7 +607,7 @@ function render(){
   const localEnd=new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(END-60000));
   const tile=(k,val,sub)=>'<div class="tile"><div class="k">'+k+'</div><div class="v">'+val+'</div><div class="s">'+sub+'</div></div>';
   $('tiles').innerHTML=
-    tile(T('kPace'),A.pace?T('vPace',{h:nf(A.pace.h)}):'—',A.pace?T('sPace',{m:nf(A.pace.m),d:nf(A.elapsed)}):T('nodata'))
+    tile(T('kPace'),A.pace?T('vPace',{h:nf(A.pace.h)}):'—',A.pace?T(A.paceWin?'sPace24':'sPace',{m:nf(A.pace.m),d:nf(A.elapsed)}):T('nodata'))
    +tile(T('kLeft'),A.over?'—':dur(END-now),T('sLeft')+'<br>'+T('sLeftLocal',{x:localEnd}))
    +tile(T('kProj'),A.proj?T('vProj',{h:nf(A.proj.h,0)}):'—',A.proj?T('sProj',{m:nf(A.proj.m,0)}):T('nodata'));
   $('bars').innerHTML=bar(T('barH'),state.hours,[{v:40,p:15},{v:70,p:30}],Math.max(75,state.hours*1.05),' h',90)+bar(T('barM'),state.members,[{v:25,p:15},{v:60,p:30}],Math.max(65,state.members*1.05),' '+T('unitM'),140);
@@ -779,8 +789,20 @@ function lineChart(o){
   const lbl=o.title+': '+(last?nf(last.v)+o.unit:'—');
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+lbl+'">'+g+'</svg>';
 }
+function thin(H){   // au plus 3 points par jour : premier, dernier et celui le plus proche du milieu
+  const by={};H.forEach(r=>{(by[Math.floor((r.t-START)/DAY)]=by[Math.floor((r.t-START)/DAY)]||[]).push(r);});
+  const out=[];
+  Object.keys(by).map(Number).sort((a,b)=>a-b).forEach(k=>{
+    const g=by[k];
+    if(g.length<=3){out.push(...g);return;}
+    const mid=(g[0].t+g[g.length-1].t)/2;let m=g[1];
+    for(let i=1;i<g.length-1;i++)if(Math.abs(g[i].t-mid)<Math.abs(m.t-mid))m=g[i];
+    out.push(g[0],m,g[g.length-1]);
+  });
+  return out;
+}
 function renderCharts(A,R,now){
-  const H=state.hist.slice().sort((p,q)=>p.t-q.t);
+  const H=state.hist.slice().sort((p,q)=>p.t-q.t),HT=thin(H);
   // le graphique commence au jour du premier relevé (minuit CET), pas avant
   const first=Math.min(H.length?H[0].t:now,now);
   const x0=START+Math.min(13,Math.max(0,Math.floor((first-START)/DAY)))*DAY;
@@ -792,8 +814,8 @@ function renderCharts(A,R,now){
   const fe=a=>a.length?a[a.length-1].v*1.03:0;
   const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05),Math.min(fe(planH),90)));
   const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05),Math.min(fe(planM),80)));
-  $('ch-h').innerHTML=lineChart({x0:x0,title:T('chH'),unit:' h',max:mxH,step:10,goals:[{v:40,label:'Bonus 15'+PC+' · 40 h'},{v:70,label:'Bonus 30'+PC+' · 70 h'}],data:H.map(r=>({t:r.t,v:r.h})),plan:planH});
-  $('ch-m').innerHTML=lineChart({x0:x0,title:T('chM'),unit:'',max:mxM,step:10,goals:[{v:25,label:'Bonus 15'+PC+' · 25'},{v:60,label:'Bonus 30'+PC+' · 60'}],data:H.map(r=>({t:r.t,v:r.m})),plan:planM});
+  $('ch-h').innerHTML=lineChart({x0:x0,title:T('chH'),unit:' h',max:mxH,step:10,goals:[{v:40,label:'Bonus 15'+PC+' · 40 h'},{v:70,label:'Bonus 30'+PC+' · 70 h'}],data:HT.map(r=>({t:r.t,v:r.h})),plan:planH});
+  $('ch-m').innerHTML=lineChart({x0:x0,title:T('chM'),unit:'',max:mxM,step:10,goals:[{v:25,label:'Bonus 15'+PC+' · 25'},{v:60,label:'Bonus 30'+PC+' · 60'}],data:HT.map(r=>({t:r.t,v:r.m})),plan:planM});
   const sw=(cls,extra)=>'<svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" class="'+cls+'" '+(extra||'')+'/></svg>';
   $('legend').innerHTML=
     '<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--accent);stroke-width:2.5"/><circle cx="14" cy="5" r="4.5" style="fill:var(--accent);stroke:var(--surface);stroke-width:2"/></svg>'+T('lgRead')+'</li>'
