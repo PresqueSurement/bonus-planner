@@ -61,6 +61,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .hbox{display:flex;align-items:center;gap:6px;font-weight:800;font-size:1.1rem}
   .hbox input{width:5.2rem!important;text-align:center}
   .tiers-pick{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .tier-bar{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0 10px;margin:-6px 0 -10px}
+  .tier-bar.stuck{padding:8px 0;box-shadow:0 6px 10px -8px rgba(20,27,46,.45);border-bottom:1px solid var(--line)}
+  .tier-bar.stuck .tiers-pick{gap:8px}
+  .tier-bar.stuck #tier-lbl,.tier-bar.stuck .opt small{display:none}
+  .tier-bar.stuck .opt span{padding:8px 12px}
+  .tier-bar.stuck .opt input:checked+span{padding:7px 11px}
   .opt{position:relative;display:block;cursor:pointer}
   .opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
   .opt span{display:block;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
@@ -91,6 +97,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     body{background:#fff}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .lang,.noprint,button,.del,#in-max-r,.srow input[type=range]{display:none!important}
+    .tier-bar{position:static!important;box-shadow:none!important;border:0!important}
     .only-print{display:block;margin:4px 0 0;font-weight:700}
     .card,.tier,.goal{box-shadow:none!important;break-inside:avoid;border:1px solid #666}
     .card{margin-bottom:12px}
@@ -123,6 +130,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     </div>
     <p class="note" id="in-note" aria-live="polite"></p>
   </section>
+
+  <div id="tier-sent" aria-hidden="true" style="height:1px;margin:-20px 0 -1px"></div>
+  <div class="tier-bar" id="tier-bar">
+    <div class="field tiers-pick" role="radiogroup" aria-labelledby="tier-lbl">
+      <span class="lbl" id="tier-lbl" style="font-weight:700;display:block;grid-column:1/-1" data-i="tierL">Goal I am aiming for</span>
+      <label class="opt o1"><input type="radio" name="tier" id="tier-1" value="1"><span><b data-i="t1"></b><small data-i="t1d"></small></span></label>
+      <label class="opt o2"><input type="radio" name="tier" id="tier-2" value="2"><span><b data-i="t2"></b><small data-i="t2d"></small></span></label>
+    </div>
+  </div>
 
   <style>
   .tier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
@@ -251,11 +267,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   </style>
   <section class="card" aria-labelledby="h-plan">
     <h2 id="h-plan">Your plan</h2>
-    <div class="field tiers-pick" style="margin-bottom:16px" role="radiogroup" aria-labelledby="tier-lbl">
-      <span class="lbl" id="tier-lbl" style="font-weight:700;display:block;grid-column:1/-1" data-i="tierL">Goal I am aiming for</span>
-      <label class="opt o1"><input type="radio" name="tier" id="tier-1" value="1"><span><b data-i="t1"></b><small data-i="t1d"></small></span></label>
-      <label class="opt o2"><input type="radio" name="tier" id="tier-2" value="2"><span><b data-i="t2"></b><small data-i="t2d"></small></span></label>
-    </div>
 
     <p class="plan-sub" id="plan-sub"></p>
     <ul class="warns" id="warns"></ul>
@@ -845,6 +856,11 @@ function renderCharts(A,R,now){
 }
 function restore(id){ if(id&&/^w\d+$/.test(id)){const e=$(id); if(e)e.focus();} }
 
+function watchTierBar(){
+  const bar=$('tier-bar'),sent=$('tier-sent');
+  if(!bar||!sent||!('IntersectionObserver' in window))return;
+  new IntersectionObserver(es=>{const e=es[es.length-1];bar.classList.toggle('stuck',!e.isIntersecting&&e.boundingClientRect.top<0);}).observe(sent);
+}
 function init(){
   $('in-hours').value=fmtHMin(state.hours);
   $('in-members').value=state.members;
@@ -887,7 +903,7 @@ function start(d){
   state.work=Object.assign(defaults().work,state.work);
   if(!Array.isArray(state.hist))state.hist=defaults().hist;
   if(!Array.isArray(state.pending))state.pending=[];
-  init();
+  init();watchTierBar();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 </script>
