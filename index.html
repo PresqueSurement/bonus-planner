@@ -769,7 +769,7 @@ function renderCharts(A,R,now){
     return pts;
   };
   const planH=forecast('h',state.maxH,8),            // heures : ralentit peu (constante 8 jours)
-        planM=forecast('m',A.pace?Math.max(1.2*A.pace.m,3):10,2.5);   // membres : ralentit davantage (2,5 jours), pente limitée à 1,2× le rythme moyen
+        planM=forecast('m',A.pace?Math.max(A.pace.m,3):10,1.5);   // membres : ralentit davantage (constante 1,5 jour), pente limitée au rythme moyen
   const fe=a=>a.length?a[a.length-1].v*1.03:0;
   const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05),Math.min(fe(planH),90)));
   const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05),Math.min(fe(planM),80)));
