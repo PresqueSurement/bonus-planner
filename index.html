@@ -68,6 +68,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .opt small{color:var(--muted);font-size:.85rem}
   .opt input:checked+span{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
   .opt input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+  .opt span{position:relative}
+  .opt.o1 span{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+  .opt.o2 span{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+  .opt.o1 b{color:var(--warn)} .opt.o2 b{color:var(--good)}
+  .opt.o1 small,.opt.o2 small{color:var(--ink)}
+  .opt.o1 input:checked+span{border-color:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)}
+  .opt.o2 input:checked+span{border-color:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
+  .opt input:checked+span::after{content:"\2713";position:absolute;top:8px;right:14px;font-size:1.2rem;font-weight:800}
+  .opt.o1 input:checked+span::after{color:var(--warn)} .opt.o2 input:checked+span::after{color:var(--good)}
   .note{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:.9rem;font-weight:600}
   .note:empty{display:none}
   .btn-print{font:700 1rem var(--font);padding:10px 18px;border-radius:10px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
@@ -240,8 +249,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <h2 id="h-plan">Your plan</h2>
     <div class="field tiers-pick" style="margin-bottom:16px" role="radiogroup" aria-labelledby="tier-lbl">
       <span class="lbl" id="tier-lbl" style="font-weight:700;display:block;grid-column:1/-1" data-i="tierL">Goal I am aiming for</span>
-      <label class="opt"><input type="radio" name="tier" id="tier-1" value="1"><span><b data-i="t1"></b><small data-i="t1d"></small></span></label>
-      <label class="opt"><input type="radio" name="tier" id="tier-2" value="2"><span><b data-i="t2"></b><small data-i="t2d"></small></span></label>
+      <label class="opt o1"><input type="radio" name="tier" id="tier-1" value="1"><span><b data-i="t1"></b><small data-i="t1d"></small></span></label>
+      <label class="opt o2"><input type="radio" name="tier" id="tier-2" value="2"><span><b data-i="t2"></b><small data-i="t2d"></small></span></label>
     </div>
 
     <p class="plan-sub" id="plan-sub"></p>
