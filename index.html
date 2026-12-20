@@ -126,13 +126,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .tile .v{font-size:1.5rem;font-weight:800;margin-top:4px}
   .tile .s{font-size:.85rem;color:var(--muted);margin-top:2px}
   .bars{display:grid;gap:22px;margin-top:20px}
-  .bar-h{display:flex;justify-content:space-between;font-weight:700;font-size:.95rem;margin-bottom:8px}
-  .track{position:relative;height:14px;border-radius:8px;background:var(--line);margin:0 10px}
-  .fill{position:absolute;inset:0 auto 0 0;border-radius:8px;background:var(--accent);transition:width .3s}
-  .tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.6}
-  .tick i{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.78rem;font-weight:600;color:var(--muted);white-space:nowrap}
-  .tick i b{color:var(--ink);font-weight:800}
-  .bars .bar{padding-bottom:18px}
+  .bar-h{font-weight:700;font-size:.95rem;margin-bottom:26px}
+  .track{position:relative;height:30px;border-radius:10px;background:var(--line);margin:0 10px}
+  .fill{position:absolute;inset:0 auto 0 0;border-radius:10px;background:var(--accent);transition:width .3s;display:flex;align-items:center;justify-content:flex-end;padding:0 12px;box-sizing:border-box;color:#fff;font-weight:800;font-size:.95rem;white-space:nowrap}
+  .tick{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink)}
+  .tick i{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;font-size:.78rem;white-space:nowrap}
+  .tick i.up{bottom:calc(100% + 2px);font-weight:800;color:var(--ink)}
+  .tick i.dn{top:calc(100% + 2px);font-weight:600;color:var(--muted)}
+  .bars .bar{padding-bottom:24px}
   </style>
   <section class="card" aria-labelledby="h-where">
     <h2 id="h-where" data-i="whereH">Where you stand</h2>
@@ -308,7 +309,7 @@ en:{
  kLeft:'Time left',sLeft:'Until Dec 29, 23:59 CET',sLeftLocal:'Your device: {x}',
  kProj:'If you keep this pace',vProj:'≈ {h} h',sProj:'≈ {m} new members by the end',
  nodata:'Not enough time elapsed yet',
- barH:'Online hours',barM:'New paying members',
+ barH:'Online hours',barM:'New paying members',unitM:'members',
  tiersH:'Both goals compared',
  cardT:'Tier {n} · {p}%',
  chip:{reached:'Reached',ok:'Reachable',demanding:'Demanding',risk:'Members at risk',out:'Out of reach'},
@@ -368,7 +369,7 @@ ro:{
  kLeft:'Timp rămas',sLeft:'Până pe 29 decembrie, 23:59 CET',sLeftLocal:'Pe dispozitivul tău: {x}',
  kProj:'Dacă păstrezi ritmul',vProj:'≈ {h} h',sProj:'≈ {m} membri noi la final',
  nodata:'A trecut prea puțin timp',
- barH:'Ore online',barM:'Membri noi plătitori',
+ barH:'Ore online',barM:'Membri noi plătitori',unitM:'membri',
  tiersH:'Cele două obiective comparate',
  cardT:'Nivelul {n} · {p}%',
  chip:{reached:'Atins',ok:'Realizabil',demanding:'Solicitant',risk:'Membri în pericol',out:'Imposibil'},
@@ -428,7 +429,7 @@ fr:{
  kLeft:"Temps restant",sLeft:"Jusqu'au 29 décembre, 23 h 59 CET",sLeftLocal:"Sur votre appareil : {x}",
  kProj:"Si vous gardez ce rythme",vProj:"≈ {h} h",sProj:"≈ {m} nouveaux membres à la fin",
  nodata:"Trop peu de temps écoulé",
- barH:"Heures en ligne",barM:"Nouveaux membres payants",
+ barH:"Heures en ligne",barM:"Nouveaux membres payants",unitM:"membres",
  tiersH:"Les deux objectifs comparés",
  cardT:"Palier {n} · {p} %",
  chip:{reached:"Atteint",ok:"Réalisable",demanding:"Exigeant",risk:"Membres en danger",out:"Hors de portée"},
@@ -494,11 +495,12 @@ function applyStatic(){
   $('care-list').innerHTML=I[state.lang].care.map(x=>'<li>'+x+'</li>').join('');
 }
 
-function bar(label,val,ticks,max,unit){
+function bar(label,val,ticks,max,unit,minPx){
   const pct=x=>Math.min(100,x/max*100);
-  return '<div class="bar"><div class="bar-h"><span>'+label+'</span><span>'+nf(val)+unit+'</span></div>'
-   +'<div class="track" role="img" aria-label="'+label+': '+nf(val)+unit+'"><div class="fill" style="width:'+pct(val)+'%"></div>'
-   +ticks.map(t=>'<span class="tick" style="left:'+pct(t.v)+'%"><i><b>'+t.p+(state.lang==='fr'?' %':'%')+'</b> · '+t.v+unit+'</i></span>').join('')+'</div></div>';
+  const pc=state.lang==='fr'?' %':'%';
+  return '<div class="bar"><div class="bar-h">'+label+'</div>'
+   +'<div class="track" role="img" aria-label="'+label+': '+nf(val)+unit+'"><div class="fill" style="width:'+pct(val)+'%;min-width:'+minPx+'px">'+nf(val)+unit+'</div>'
+   +ticks.map(t=>'<span class="tick" style="left:'+pct(t.v)+'%"><i class="up">Bonus '+t.p+pc+'</i><i class="dn">'+t.v+unit+'</i></span>').join('')+'</div></div>';
 }
 
 function render(){
@@ -532,7 +534,7 @@ function render(){
     tile(T('kPace'),A.pace?T('vPace',{h:nf(A.pace.h)}):'—',A.pace?T('sPace',{m:nf(A.pace.m),d:nf(A.elapsed)}):T('nodata'))
    +tile(T('kLeft'),A.over?'—':dur(END-now),T('sLeft')+'<br>'+T('sLeftLocal',{x:localEnd}))
    +tile(T('kProj'),A.proj?T('vProj',{h:nf(A.proj.h,0)}):'—',A.proj?T('sProj',{m:nf(A.proj.m,0)}):T('nodata'));
-  $('bars').innerHTML=bar(T('barH'),state.hours,[{v:40,p:15},{v:70,p:30}],Math.max(75,state.hours*1.05),' h')+bar(T('barM'),state.members,[{v:25,p:15},{v:60,p:30}],Math.max(65,state.members*1.05),'');
+  $('bars').innerHTML=bar(T('barH'),state.hours,[{v:40,p:15},{v:70,p:30}],Math.max(75,state.hours*1.05),' h',90)+bar(T('barM'),state.members,[{v:25,p:15},{v:60,p:30}],Math.max(65,state.members*1.05),' '+T('unitM'),140);
 
   // tier cards
   $('tier-cards').innerHTML=A.tiers.map(r=>{
