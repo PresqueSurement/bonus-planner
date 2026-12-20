@@ -67,6 +67,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .tier-bar.stuck #tier-lbl,.tier-bar.stuck .opt small{display:none}
   .tier-bar.stuck .opt span{padding:8px 12px}
   .tier-bar.stuck .opt input:checked+span{padding:7px 11px}
+  .to-top{position:fixed;right:16px;bottom:16px;z-index:30;font:800 1rem var(--font);padding:12px 18px;border-radius:999px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 14px rgba(20,27,46,.35);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
+  .to-top.show{opacity:1;visibility:visible;transform:none}
+  .to-top:hover{filter:brightness(1.1)}
   .opt{position:relative;display:block;cursor:pointer}
   .opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
   .opt span{display:block;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
@@ -97,6 +100,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     body{background:#fff}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .lang,.noprint,button,.del,#in-max-r,.srow input[type=range]{display:none!important}
+    .to-top{display:none!important}
     .tier-bar{position:static!important;box-shadow:none!important;border:0!important}
     .only-print{display:block;margin:4px 0 0;font-weight:700}
     .card,.tier,.goal{box-shadow:none!important;break-inside:avoid;border:1px solid #666}
@@ -284,6 +288,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <p class="fineprint" data-i="fine"></p>
   </section>
 </main>
+<button type="button" id="to-top" class="to-top noprint" data-i="topBtn">↑ Top</button>
 
 <script>
 // <logic>
@@ -376,7 +381,7 @@ en:{
  title:'Holiday bonus planner',
  sub:'Plan your online hours to reach the Holiday Bonus 2026 goals. Goal period: Dec 16 to Dec 29, 23:59 (CET).',
  inH:'Your numbers right now',
- hoursL:'Online hours so far',printBtn:'🖨️ Print',printedOn:'Printed on {d}',hoursHint:'Total since Dec 16, as the dashboard shows it. Member Chat time does not count. You can type 18.5, 18h30 or 18h 11 min.',
+ hoursL:'Online hours so far',printBtn:'🖨️ Print',topBtn:'↑ Top',printedOn:'Printed on {d}',hoursHint:'Total since Dec 16, as the dashboard shows it. Member Chat time does not count. You can type 18.5, 18h30 or 18h 11 min.',
  membersL:'New paying members so far',membersHint:'As the dashboard shows it.',
  maxL:'Maximum hours I accept per day',maxHow:'(drag the slider to adjust, or type the number directly in the box)',maxHint:'Between 1 and 12. Around 8 is a comfortable ceiling.',
  tierL:'Goal I am aiming for',
@@ -436,7 +441,7 @@ ro:{
  title:'Planificator bonus de sărbători',
  sub:'Planifică-ți orele online pentru a atinge obiectivele Bonusului de sărbători 2026. Perioada obiectivelor: 16 – 29 decembrie, 23:59 (CET).',
  inH:'Cifrele tale de acum',
- hoursL:'Ore online până acum',printBtn:'🖨️ Tipărește',printedOn:'Tipărit la {d}',hoursHint:'Totalul de la 16 decembrie, așa cum apare în tabloul de bord. Timpul din Member Chat nu se numără. Poți scrie 18,5, 18h30 sau 18h 11 min.',
+ hoursL:'Ore online până acum',printBtn:'🖨️ Tipărește',topBtn:'↑ Sus',printedOn:'Tipărit la {d}',hoursHint:'Totalul de la 16 decembrie, așa cum apare în tabloul de bord. Timpul din Member Chat nu se numără. Poți scrie 18,5, 18h30 sau 18h 11 min.',
  membersL:'Membri noi plătitori până acum',membersHint:'Așa cum apare în tabloul de bord.',
  maxL:'Maximum de ore pe zi pe care le accept',maxHow:'(trage de cursor pentru a ajusta sau scrie direct numărul în casetă)',maxHint:'Între 1 și 12. Aproximativ 8 este un plafon confortabil.',
  tierL:'Obiectivul pe care îl vizez',
@@ -496,7 +501,7 @@ fr:{
  title:"Planificateur du bonus de fin d'année",
  sub:"Planifiez vos heures en ligne pour atteindre les objectifs du Holiday Bonus 2026. Période des objectifs : du 16 au 29 décembre, 23 h 59 (CET).",
  inH:"Vos chiffres du moment",
- hoursL:"Heures en ligne jusqu'à présent",printBtn:"🖨️ Imprimer",printedOn:"Imprimé le {d}",hoursHint:"Total depuis le 16 décembre, tel qu'affiché sur le tableau de bord. Le temps passé en Member Chat ne compte pas. Vous pouvez taper 18,5, 18h30 ou 18h 11 min.",
+ hoursL:"Heures en ligne jusqu'à présent",printBtn:"🖨️ Imprimer",topBtn:"↑ Haut",printedOn:"Imprimé le {d}",hoursHint:"Total depuis le 16 décembre, tel qu'affiché sur le tableau de bord. Le temps passé en Member Chat ne compte pas. Vous pouvez taper 18,5, 18h30 ou 18h 11 min.",
  membersL:"Nouveaux membres payants jusqu'à présent",membersHint:"Tel qu'affiché sur le tableau de bord.",
  maxL:"Maximum d'heures que j'accepte par jour",maxHow:"(faites glisser la barre pour ajuster, ou tapez directement le nombre dans la case)",maxHint:"Entre 1 et 12. Environ 8 est un plafond confortable.",
  tierL:"Objectif visé",
@@ -856,6 +861,12 @@ function renderCharts(A,R,now){
 }
 function restore(id){ if(id&&/^w\d+$/.test(id)){const e=$(id); if(e)e.focus();} }
 
+function watchTop(){
+  const b=$('to-top');if(!b)return;
+  const upd=()=>b.classList.toggle('show',window.scrollY>300);
+  window.addEventListener('scroll',upd,{passive:true});upd();
+  b.addEventListener('click',()=>{const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;window.scrollTo({top:0,behavior:rm?'auto':'smooth'});});
+}
 function watchTierBar(){
   const bar=$('tier-bar'),sent=$('tier-sent');
   if(!bar||!sent||!('IntersectionObserver' in window))return;
@@ -903,7 +914,7 @@ function start(d){
   state.work=Object.assign(defaults().work,state.work);
   if(!Array.isArray(state.hist))state.hist=defaults().hist;
   if(!Array.isArray(state.pending))state.pending=[];
-  init();watchTierBar();
+  init();watchTierBar();watchTop();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 </script>
