@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Holiday bonus planner</title>
+<meta name="claude:search" content="A bilingual (English and Romanian) planner for an online-hours bonus. You enter hours online and new paying members so far, pick a 15% or 30% goal tier, and get daily pace statistics plus a day-by-day schedule with optional rest days. Looks like a clean calculator dashboard with progress bars and a plan table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one calm column, summary first, then tier cards, then the day-by-day plan. */
+:root{--bg:#f3f5f9;--surface:#fff;--ink:#161b2e;--muted:#5b6479;--line:#d9deea;--accent:#3b4cca;--accent-ink:#fff;--good:#1f7a4d;--warn:#9a5a00;--bad:#b42318;--good-bg:#e4f4ea;--warn-bg:#fdf0d8;--bad-bg:#fde8e6;--font:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1322;--surface:#171e33;--ink:#e9edf8;--muted:#9aa5c0;--line:#2a3350;--accent:#8e9bff;--accent-ink:#0e1322;--good:#5fd39a;--warn:#f0b35a;--bad:#ff8a7d;--good-bg:#12301f;--warn-bg:#352612;--bad-bg:#3a1a17}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1322;--surface:#171e33;--ink:#e9edf8;--muted:#9aa5c0;--line:#2a3350;--accent:#8e9bff;--accent-ink:#0e1322;--good:#5fd39a;--warn:#f0b35a;--bad:#ff8a7d;--good-bg:#12301f;--warn-bg:#352612;--bad-bg:#3a1a17}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--font);font-variant-numeric:tabular-nums}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between}
+.top h1{font-size:clamp(1.6rem,4vw,2.1rem);font-weight:800;letter-spacing:-.02em}
+.top p{margin:6px 0 0;color:var(--muted);max-width:60ch}
+.lang{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.lang button{font:700 14px var(--font);padding:8px 16px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card>h2{font-size:1.1rem;font-weight:800;margin-bottom:14px}
+</style>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="h-title" data-i="title">Holiday bonus planner</h1>
+      <p data-i="sub"></p>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" id="lang-en" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" id="lang-ro" data-lang="ro" aria-pressed="false">Română</button>
+    </div>
+  </header>
+
+  <style>
+  .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .field label,.field .lbl{display:block;font-weight:700;margin-bottom:6px}
+  .field input[type=number]{width:100%;font:700 1.35rem var(--font);padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+  .hint{margin:6px 0 0;font-size:.85rem;color:var(--muted)}
+  .tiers-pick{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .opt{position:relative;display:block;cursor:pointer}
+  .opt input{position:absolute;opacity:0;inset:0;cursor:pointer}
+  .opt span{display:block;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+  .opt b{display:block;font-size:1.05rem}
+  .opt small{color:var(--muted);font-size:.85rem}
+  .opt input:checked+span{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+  .opt input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+  .note{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:.9rem;font-weight:600}
+  .note:empty{display:none}
+  </style>
+  <section class="card" aria-labelledby="h-in">
+    <h2 id="h-in" data-i="inH">Your numbers right now</h2>
+    <div class="form">
+      <div class="field">
+        <label for="in-hours" data-i="hoursL">Online hours so far</label>
+        <input type="number" id="in-hours" inputmode="decimal" min="0" step="0.1">
+        <p class="hint" data-i="hoursHint"></p>
+      </div>
+      <div class="field">
+        <label for="in-members" data-i="membersL">New paying members so far</label>
+        <input type="number" id="in-members" inputmode="numeric" min="0" step="1">
+        <p class="hint" data-i="membersHint"></p>
+      </div>
+      <div class="field">
+        <label for="in-max" data-i="maxL">Maximum hours I accept per day</label>
+        <input type="number" id="in-max" inputmode="decimal" min="1" max="12" step="0.5">
+        <p class="hint" data-i="maxHint"></p>
+      </div>
+      <div class="field tiers-pick" role="radiogroup" aria-labelledby="tier-lbl" style="grid-column:1/-1">
+        <span class="lbl" id="tier-lbl" style="grid-column:1/-1;font-weight:700" data-i="tierL">Goal I am aiming for</span>
+        <label class="opt"><input type="radio" name="tier" id="tier-1" value="1"><span><b data-i="t1"></b><small data-i="t1d"></small></span></label>
+        <label class="opt"><input type="radio" name="tier" id="tier-2" value="2"><span><b data-i="t2"></b><small data-i="t2d"></small></span></label>
+      </div>
+    </div>
+    <p class="note" id="in-note" aria-live="polite"></p>
+  </section>
+
+  <style>
+  .verdict{font-size:clamp(1.1rem,2.6vw,1.35rem);font-weight:700;line-height:1.35;margin:0}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+  .tile .k{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .tile .v{font-size:1.5rem;font-weight:800;margin-top:4px}
+  .tile .s{font-size:.85rem;color:var(--muted);margin-top:2px}
+  .bars{display:grid;gap:22px;margin-top:20px}
+  .bar-h{display:flex;justify-content:space-between;font-weight:700;font-size:.95rem;margin-bottom:8px}
+  .track{position:relative;height:14px;border-radius:8px;background:var(--line);margin:0 10px}
+  .fill{position:absolute;inset:0 auto 0 0;border-radius:8px;background:var(--accent);transition:width .3s}
+  .tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.6}
+  .tick i{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.75rem;font-weight:700;color:var(--muted);white-space:nowrap}
+  .bars .bar{padding-bottom:18px}
+  </style>
+  <section class="card" aria-labelledby="h-where">
+    <h2 id="h-where" data-i="whereH">Where you stand</h2>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div class="tiles" id="tiles"></div>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <style>
+  .tier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+  .tier{border:1px solid var(--line);border-left-width:6px;border-radius:12px;padding:14px;background:var(--bg)}
+  .tier.st-reached,.tier.st-ok{border-left-color:var(--good)}
+  .tier.st-demanding,.tier.st-risk{border-left-color:var(--warn)}
+  .tier.st-out{border-left-color:var(--bad)}
+  .tier header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .tier h3{font-size:1.05rem;font-weight:800}
+  .chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:800}
+  .chip-reached,.chip-ok,.chip-light{background:var(--good-bg);color:var(--good)}
+  .chip-demanding,.chip-risk,.chip-heavy,.chip-steady{background:var(--warn-bg);color:var(--warn)}
+  .chip-out,.chip-vheavy{background:var(--bad-bg);color:var(--bad)}
+  .chip-steady{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .tier dl{margin:0;display:grid;gap:8px}
+  .tier dt{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .tier dd{margin:0;font-weight:600}
+  .tier .fine{font-size:.82rem;color:var(--muted);font-weight:500}
+  </style>
+  <section class="card" aria-labelledby="h-tiers">
+    <h2 id="h-tiers" data-i="tiersH">Both goals compared</h2>
+    <div class="tier-grid" id="tier-cards"></div>
+  </section>
+
+  <style>
+  .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+  .chart h3{font-size:.95rem;font-weight:800;margin-bottom:6px}
+  .chart svg{width:100%;height:auto;display:block;overflow:visible}
+  .chart .gl{stroke:var(--line);stroke-width:1}
+  .chart text{font:600 11px var(--font);fill:var(--muted)}
+  .chart .tg{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:2 4}
+  .chart .pl{stroke:var(--ink);stroke-width:2;stroke-dasharray:7 5;fill:none;opacity:.75}
+  .chart .ac{stroke:var(--accent);stroke-width:2.5;fill:none;stroke-linejoin:round;stroke-linecap:round}
+  .chart .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+  .chart .lastv{font:800 12px var(--font);fill:var(--ink)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:.85rem;color:var(--muted);font-weight:600}
+  .legend li{display:flex;align-items:center;gap:8px}
+  .legend svg{width:28px;height:10px;overflow:visible}
+  .empty{color:var(--muted);font-weight:600;margin:0}
+  .hist{margin-top:20px}
+  .hist h3{font-size:.95rem;font-weight:800;margin-bottom:8px}
+  .hist table{min-width:420px}
+  .hist .del{font:700 .85rem var(--font);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}
+  .bk{margin-top:16px}
+  .bk summary{cursor:pointer;font-weight:700}
+  .bk p{color:var(--muted);font-size:.88rem;margin:8px 0}
+  .bk textarea{width:100%;min-height:88px;font:500 .8rem ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+  .bk .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;align-items:center}
+  .btn{font:700 .9rem var(--font);border:0;border-radius:10px;padding:9px 16px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+  .btn.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+  .msg{font-size:.88rem;font-weight:700;color:var(--muted)}
+  </style>
+  <section class="card" aria-labelledby="h-charts">
+    <h2 id="h-charts" data-i="chartsH">Progress over time</h2>
+    <div class="charts">
+      <figure class="chart" style="margin:0"><h3 id="ch-h-t"></h3><div id="ch-h"></div></figure>
+      <figure class="chart" style="margin:0"><h3 id="ch-m-t"></h3><div id="ch-m"></div></figure>
+    </div>
+    <ul class="legend" id="legend"></ul>
+    <div class="hist">
+      <h3 data-i="histH">Your readings</h3>
+      <div class="scroll"><table id="hist-table"></table></div>
+    </div>
+    <details class="bk">
+      <summary data-i="bkH">Backup</summary>
+      <p data-i="bkHint"></p>
+      <textarea id="bk-text" aria-label="Backup" spellcheck="false"></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="bk-copy" data-i="bkCopy">Copy backup</button>
+        <button type="button" class="btn alt" id="bk-restore" data-i="bkRestore">Restore from text</button>
+        <span class="msg" id="bk-msg" aria-live="polite"></span>
+      </div>
+    </details>
+  </section>
+
+  <style>
+  .plan-sub{margin:-6px 0 14px;color:var(--muted)}
+  .warns{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+  .warns li{padding:10px 12px;border-radius:10px;font-weight:600;font-size:.92rem}
+  .warns .bad{background:var(--bad-bg);color:var(--bad)}
+  .warns .warn{background:var(--warn-bg);color:var(--warn)}
+  .warns .info{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:560px}
+  th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)}
+  td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .num{font-weight:800;font-size:1.05rem}
+  tr.today td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+  tr.off td{color:var(--muted)}
+  tr.off .num{font-weight:600;font-size:.95rem}
+  td input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);cursor:pointer}
+  .tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.72rem;font-weight:800;border:1px solid var(--line);color:var(--muted)}
+  .tag.now{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  tfoot td{font-weight:800;border-bottom:0}
+  </style>
+  <section class="card" aria-labelledby="h-plan">
+    <h2 id="h-plan">Your plan</h2>
+    <p class="plan-sub" id="plan-sub"></p>
+    <ul class="warns" id="warns"></ul>
+    <div class="scroll"><table id="plan-table"></table></div>
+  </section>
+
+  <style>
+  .care ul{margin:0;padding-left:20px;display:grid;gap:6px}
+  .fineprint{font-size:.85rem;color:var(--muted);margin:14px 0 0}
+  </style>
+  <section class="card care" aria-labelledby="h-care">
+    <h2 id="h-care" data-i="careH">Keep it sustainable</h2>
+    <ul id="care-list"></ul>
+    <p class="fineprint" data-i="fine"></p>
+  </section>
+</main>
+
+<script>
+// <logic>
+const HOUR=3600000, DAY=86400000;
+const START=Date.UTC(2026,11,15,23,0,0);   // Dec 16, 00:00 CET
+const END=START+14*DAY;                    // Dec 30, 00:00 CET (goal period ends Dec 29, 23:59)
+const HOLIDAYS=[8,9];                      // day index 8 = Dec 24, 9 = Dec 25
+const TIERS=[{id:1,pct:15,hours:40,members:25,cap:500},{id:2,pct:30,hours:70,members:60,cap:1500}];
+
+// Spread `need` hours over the days, half an hour at a time, always giving the next half hour to the
+// lightest day that still has room. Earlier days win ties, so the schedule is slightly front-loaded.
+function allocate(caps,need){
+  const c=caps.map(x=>Math.floor(x*2+1e-9)), a=caps.map(()=>0);
+  let left=Math.max(0,Math.ceil(need*2-1e-9));
+  while(left>0){
+    let b=-1;
+    for(let i=0;i<c.length;i++) if(a[i]<c[i]&&(b<0||a[i]<a[b])) b=i;
+    if(b<0) break;
+    a[b]++; left--;
+  }
+  return {alloc:a.map(x=>x/2),short:left/2};
+}
+function buildDays(s,now){
+  const t=Math.min(Math.max(now,START),END-1);
+  const k0=Math.floor((t-START)/DAY);
+  const leftToday=(START+(k0+1)*DAY-t)/HOUR;
+  const days=[];
+  for(let k=k0;k<=13;k++){
+    const work=!!s.work[k];
+    const limit=k===k0?Math.min(s.maxH,leftToday):s.maxH;
+    days.push({k,work,cap:work?Math.floor(limit*2+1e-9)/2:0});
+  }
+  return {k0,leftToday,days,t};
+}
+function analyze(s,now){
+  const over=now>=END;
+  const {k0,leftToday,days,t}=buildDays(s,now);
+  const elapsed=Math.max(0,(t-START)/DAY);
+  const daysLeft=Math.max(0,(END-Math.max(now,START))/DAY);
+  const pace=elapsed>=0.25?{h:s.hours/elapsed,m:s.members/elapsed}:null;
+  const yld=s.hours>=3?s.members/s.hours:null;
+  const proj=pace?{h:s.hours+pace.h*daysLeft,m:s.members+pace.m*daysLeft}:null;
+  const nW=days.filter(d=>d.cap>0).length;
+  const tiers=TIERS.map(T=>{
+    const needH=Math.max(0,T.hours-s.hours), needM=Math.max(0,T.members-s.members);
+    const p=allocate(days.map(d=>d.cap),needH);
+    const planned=needH-p.short;
+    const avg=nW?needH/nW:null;
+    const yb=yld!=null&&needH>0?s.members+yld*planned:null;
+    const vals=[yb,proj?proj.m:null].filter(x=>x!=null);
+    const lo=vals.length?Math.min(...vals):null, hi=vals.length?Math.max(...vals):null;
+    let st='ok';
+    if(needH===0&&needM===0) st='reached';
+    else if(p.short>0) st='out';
+    else if(lo!=null&&needM>0&&lo<T.members) st='risk';
+    else if(avg!=null&&avg>0.8*s.maxH) st='demanding';
+    return {T,needH,needM,alloc:p.alloc,short:p.short,planned,avg,lo,hi,st,
+      perDayM:daysLeft>0?needM/daysLeft:null,
+      maxReach:s.hours+days.reduce((a,d)=>a+d.cap,0)};
+  });
+  return {over,k0,days,elapsed,daysLeft,pace,yld,proj,nW,tiers,leftToday};
+}
+// </logic>
+
+const I={
+en:{
+ title:'Holiday bonus planner',
+ sub:'Plan your online hours to reach the Holiday Bonus 2026 goals. Goal period: Dec 16 to Dec 29, 23:59 (CET).',
+ inH:'Your numbers right now',
+ hoursL:'Online hours so far',hoursHint:'Total since Dec 16, as the dashboard shows it. Member Chat time does not count.',
+ membersL:'New paying members so far',membersHint:'As the dashboard shows it.',
+ maxL:'Maximum hours I accept per day',maxHint:'Between 1 and 12. Around 8 is a comfortable ceiling.',
+ tierL:'Goal I am aiming for',
+ t1:'Tier 1 · 15%',t1d:'40 h and 25 members. Bonus up to $500.',
+ t2:'Tier 2 · 30%',t2d:'70 h and 60 members. Bonus up to $1,500.',
+ example:'Example values from the Dec 20 screenshot. Replace them with your own numbers.',
+ stale:'Your numbers were entered {ago} ago. Update them to keep the statistics accurate.',
+ whereH:'Where you stand',
+ over:'The goal period has ended. The bonus is checked after Jan 12.',
+ vBoth:'Both tiers are within reach. Tier 2 (30%) needs about {a2} h per working day, Tier 1 (15%) about {a1} h.',
+ vOne:'Tier 1 (15%) is within reach at about {a1} h per working day. Tier 2 (30%) is not with the current settings.',
+ vRisk:'The hours are feasible, but the number of new members looks tight. Check the tier cards below.',
+ vNone:'Neither tier is reachable with the current settings. See the plan below for what to change.',
+ vDone:'Both goals of Tier 2 are already reached. Keep your account active until Jan 12 to earn the bonus.',
+ kPace:'Your pace so far',vPace:'{h} h/day',sPace:'{m} new members/day over {d} days',
+ kLeft:'Time left',sLeft:'Until Dec 29, 23:59 CET',sLeftLocal:'Your device: {x}',
+ kProj:'If you keep this pace',vProj:'≈ {h} h',sProj:'≈ {m} new members by the end',
+ nodata:'Not enough time elapsed yet',
+ barH:'Online hours',barM:'New paying members',
+ tiersH:'Both goals compared',
+ cardT:'Tier {n} · {p}%',
+ chip:{reached:'Reached',ok:'Reachable',demanding:'Demanding',risk:'Members at risk',out:'Out of reach'},
+ rH:'Hours',rM:'New members',rE:'Expected new members',rB:'Bonus',
+ hDone:'Reached',hNone:'No working day selected',hGo:'{n} h to go, about {a} h per working day',hShort:'Even at the maximum you reach {m} h, {s} h short',
+ mDone:'Reached',mGo:'{n} to go, about {p} per day (your pace: {r}/day)',mGoNoPace:'{n} to go, about {p} per day',
+ eOne:'about {n}',eRange:'about {a} to {b}',eNone:'Not enough data yet',
+ bonusTxt:'{p}% of earnings from Dec 30 to Jan 12, up to ${c}',
+ planH:'Your plan for Tier {n}',
+ planSub:'{n} h still to do over {d} {w}: about {a} h per working day.',
+ planDone:'The hours goal of this tier is already reached. Keep your pace to bring in the missing members.',
+ planNoDay:'No working day is selected. Tick at least one day in the table.',
+ wShort:'With these settings you can reach {m} h at most, which is {s} h short of the goal. To close the gap: tick more working days, raise the daily maximum, or aim for the other tier.',
+ wHoliday:'Working on Dec 24 and 25 as well would lower the average to {a} h per working day.',
+ wHeavy:'Several days in a row at 7 h or more. Plan a lighter day to recover.',
+ wToday:'Today only has {x} h left before midnight (CET), so today is capped.',
+ thWork:'Work',thDay:'Day',thHours:'Hours',thSess:'Sessions',thTot:'Total hours after',
+ today:'Today',holiday:'Holiday',rest:'Rest day',
+ lvl:{light:'Light',steady:'Steady',heavy:'Heavy',vheavy:'Very heavy'},
+ workDay:'Work on {d}',
+ foot:'Planned total',footEnd:'Total on Dec 29',
+ wd:['working day','working days'],
+ dur:'{d} d {h} h {m} min',
+ chartsH:'Progress over time',chH:'Cumulative online hours',chM:'Cumulative new paying members',
+ lgRead:'Your readings',lgPlan:'Plan for the chosen tier',lgNeed:'Pace needed',lgGoal:'Tier goals',
+ chEmpty:'Enter your numbers above and the curve starts here.',
+ histH:'Your readings',thDate:'Date',thHrs:'Hours',thMem:'Members',del:'Delete',delL:'Delete the reading of {d}',
+ bkH:'Backup',bkHint:'Your readings are kept in this browser. Copy the backup to keep it or to move it to another device, then paste it in the box and restore.',
+ bkCopy:'Copy backup',bkRestore:'Restore from text',bkCopied:'Copied',bkManual:'Select the text and copy it yourself.',bkOk:'{n} readings restored',bkErr:'This text is not a valid backup.',
+ careH:'Keep it sustainable',
+ care:['Take a 5 to 10 minute break every hour and a longer one after each session.','A session lasts about 3 hours at most. Keep at least 30 minutes between sessions.','Leave enough hours for sleep. A rest day makes the other days easier.'],
+ fine:'These are estimates. The dashboard widget updates every 10 to 15 minutes and LiveJasmin\'s records are final. A new paying member counts only if their first purchase from you falls within the goal period and is not refunded. The bonus applies to earnings from Dec 30 to Jan 12; reaching a goal early does not start it early.'
+},
+ro:{
+ title:'Planificator bonus de sărbători',
+ sub:'Planifică-ți orele online pentru a atinge obiectivele Bonusului de sărbători 2026. Perioada obiectivelor: 16 – 29 decembrie, 23:59 (CET).',
+ inH:'Cifrele tale de acum',
+ hoursL:'Ore online până acum',hoursHint:'Totalul de la 16 decembrie, așa cum apare în tabloul de bord. Timpul din Member Chat nu se numără.',
+ membersL:'Membri noi plătitori până acum',membersHint:'Așa cum apare în tabloul de bord.',
+ maxL:'Maximum de ore pe zi pe care le accept',maxHint:'Între 1 și 12. Aproximativ 8 este un plafon confortabil.',
+ tierL:'Obiectivul pe care îl vizez',
+ t1:'Nivelul 1 · 15%',t1d:'40 h și 25 de membri. Bonus de până la 500 $.',
+ t2:'Nivelul 2 · 30%',t2d:'70 h și 60 de membri. Bonus de până la 1.500 $.',
+ example:'Valori de exemplu din captura de ecran din 20 decembrie. Înlocuiește-le cu cifrele tale.',
+ stale:'Cifrele tale au fost introduse acum {ago}. Actualizează-le pentru statistici corecte.',
+ whereH:'Unde te afli',
+ over:'Perioada obiectivelor s-a încheiat. Bonusul se verifică după 12 ianuarie.',
+ vBoth:'Ambele niveluri sunt la îndemână. Nivelul 2 (30%) cere aproximativ {a2} h pe zi lucrată, Nivelul 1 (15%) aproximativ {a1} h.',
+ vOne:'Nivelul 1 (15%) este la îndemână, cu aproximativ {a1} h pe zi lucrată. Nivelul 2 (30%) nu este cu setările actuale.',
+ vRisk:'Orele sunt realizabile, dar numărul de membri noi pare la limită. Vezi cardurile de mai jos.',
+ vNone:'Niciun nivel nu este realizabil cu setările actuale. Vezi planul de mai jos pentru ce poți schimba.',
+ vDone:'Ambele obiective ale Nivelului 2 sunt deja atinse. Rămâi activă până pe 12 ianuarie ca să câștigi bonusul.',
+ kPace:'Ritmul tău până acum',vPace:'{h} h/zi',sPace:'{m} membri noi/zi în {d} zile',
+ kLeft:'Timp rămas',sLeft:'Până pe 29 decembrie, 23:59 CET',sLeftLocal:'Pe dispozitivul tău: {x}',
+ kProj:'Dacă păstrezi ritmul',vProj:'≈ {h} h',sProj:'≈ {m} membri noi la final',
+ nodata:'A trecut prea puțin timp',
+ barH:'Ore online',barM:'Membri noi plătitori',
+ tiersH:'Cele două obiective comparate',
+ cardT:'Nivelul {n} · {p}%',
+ chip:{reached:'Atins',ok:'Realizabil',demanding:'Solicitant',risk:'Membri în pericol',out:'Imposibil'},
+ rH:'Ore',rM:'Membri noi',rE:'Membri noi estimați',rB:'Bonus',
+ hDone:'Atins',hNone:'Nicio zi de lucru selectată',hGo:'{n} h de făcut, aproximativ {a} h pe zi lucrată',hShort:'Chiar și la maximum ajungi la {m} h, adică lipsesc {s} h',
+ mDone:'Atins',mGo:'{n} de adus, aproximativ {p} pe zi (ritmul tău: {r}/zi)',mGoNoPace:'{n} de adus, aproximativ {p} pe zi',
+ eOne:'aproximativ {n}',eRange:'aproximativ {a} – {b}',eNone:'Încă prea puține date',
+ bonusTxt:'{p}% din veniturile de pe 30 decembrie – 12 ianuarie, până la {c} $',
+ planH:'Planul tău pentru Nivelul {n}',
+ planSub:'Mai ai {n} h de făcut în {d} {w}: aproximativ {a} h pe zi lucrată.',
+ planDone:'Obiectivul de ore al acestui nivel este deja atins. Păstrează ritmul pentru a aduce membrii care lipsesc.',
+ planNoDay:'Nicio zi de lucru nu este selectată. Bifează cel puțin o zi în tabel.',
+ wShort:'Cu aceste setări poți ajunge cel mult la {m} h, adică lipsesc {s} h până la obiectiv. Ca să acoperi diferența: bifează mai multe zile de lucru, mărește maximul zilnic sau vizează celălalt nivel.',
+ wHoliday:'Dacă lucrezi și pe 24 și 25 decembrie, media scade la {a} h pe zi lucrată.',
+ wHeavy:'Mai multe zile la rând cu 7 h sau mai mult. Planifică o zi mai ușoară pentru refacere.',
+ wToday:'Azi mai sunt doar {x} h până la miezul nopții (CET), deci azi este limitat.',
+ thWork:'Lucrez',thDay:'Ziua',thHours:'Ore',thSess:'Sesiuni',thTot:'Total ore după',
+ today:'Azi',holiday:'Sărbătoare',rest:'Zi liberă',
+ lvl:{light:'Ușoară',steady:'Medie',heavy:'Intensă',vheavy:'Foarte intensă'},
+ workDay:'Lucrez în {d}',
+ foot:'Total planificat',footEnd:'Total pe 29 decembrie',
+ wd:['zi lucrată','zile lucrate'],
+ dur:'{d} z {h} h {m} min',
+ chartsH:'Progresul în timp',chH:'Ore online cumulate',chM:'Membri noi plătitori cumulați',
+ lgRead:'Cifrele tale',lgPlan:'Planul pentru nivelul ales',lgNeed:'Ritm necesar',lgGoal:'Obiectivele nivelurilor',
+ chEmpty:'Introdu cifrele de mai sus și curba începe aici.',
+ histH:'Cifrele introduse',thDate:'Data',thHrs:'Ore',thMem:'Membri',del:'Șterge',delL:'Șterge cifrele din {d}',
+ bkH:'Copie de siguranță',bkHint:'Cifrele tale sunt păstrate în acest browser. Copiază copia de siguranță ca s-o păstrezi sau s-o muți pe alt dispozitiv, apoi lipește-o în casetă și restaurează.',
+ bkCopy:'Copiază',bkRestore:'Restaurează din text',bkCopied:'Copiat',bkManual:'Selectează textul și copiază-l manual.',bkOk:'{n} intrări restaurate',bkErr:'Textul nu este o copie de siguranță validă.',
+ careH:'Ritm sustenabil',
+ care:['Fă o pauză de 5–10 minute în fiecare oră și una mai lungă după fiecare sesiune.','O sesiune durează cel mult aproximativ 3 ore. Păstrează cel puțin 30 de minute între sesiuni.','Lasă destule ore pentru somn. O zi liberă le face mai ușoare pe celelalte.'],
+ fine:'Acestea sunt estimări. Widgetul din tabloul de bord se actualizează la 10–15 minute, iar evidențele LiveJasmin sunt cele finale. Un membru plătitor nou se numără doar dacă prima lui achiziție de la tine are loc în perioada obiectivelor și nu este rambursată. Bonusul se aplică veniturilor din 30 decembrie – 12 ianuarie; atingerea unui obiectiv mai devreme nu îl pornește mai devreme.'
+}};
+
+let state=null;
+const $=id=>document.getElementById(id);
+const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:(navigator.language||'en').toLowerCase().startsWith('ro')?'ro':'en',touched:false,stamp:null,hist:[{t:Date.UTC(2026,11,20,15,30),h:12,m:21}]};};
+const KEY='holiday-bonus-planner-v1';
+function loadLS(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
+function saveLS(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function commit(){saveLS();try{window.claude?.hot?.snapshot(()=>({state}));}catch(e){}render();}
+
+const loc=()=>state.lang==='ro'?'ro-RO':'en-GB';
+const T=(k,v)=>{let s=I[state.lang][k];if(typeof s!=='string')return s;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;};
+const nf=(x,d=1)=>Number(x).toLocaleString(loc(),{maximumFractionDigits:d,minimumFractionDigits:0});
+function fmtHM(h){const m=Math.round(h*60),hh=Math.floor(m/60),mm=m%60;return mm?hh+' h '+String(mm).padStart(2,'0'):hh+' h';}
+function dur(ms){const m=Math.max(0,Math.floor(ms/60000));return T('dur',{d:Math.floor(m/1440),h:Math.floor(m%1440/60),m:m%60});}
+function dayLabel(k){return new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,11,16+k)));}
+const wdWord=n=>I[state.lang].wd[n===1?0:1];
+
+function applyStatic(){
+  document.documentElement.lang=state.lang;
+  document.title=T('title');
+  document.querySelectorAll('[data-i]').forEach(el=>{el.textContent=T(el.dataset.i);});
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===state.lang)));
+  $('care-list').innerHTML=I[state.lang].care.map(x=>'<li>'+x+'</li>').join('');
+}
+
+function bar(label,val,ticks,max,unit){
+  const pct=x=>Math.min(100,x/max*100);
+  return '<div class="bar"><div class="bar-h"><span>'+label+'</span><span>'+nf(val)+unit+'</span></div>'
+   +'<div class="track" role="img" aria-label="'+label+': '+nf(val)+unit+'"><div class="fill" style="width:'+pct(val)+'%"></div>'
+   +ticks.map(t=>'<span class="tick" style="left:'+pct(t)+'%"><i>'+t+unit+'</i></span>').join('')+'</div></div>';
+}
+
+function render(){
+  if(!state)return;
+  const act=document.activeElement&&document.activeElement.id;
+  const now=Date.now();
+  applyStatic();
+  const A=analyze(state,now);
+  const [A1,A2]=A.tiers;
+
+  // note under the inputs
+  let note='';
+  if(state.touched&&state.stamp&&now-state.stamp>12*HOUR) note=T('stale',{ago:Math.round((now-state.stamp)/HOUR)+' h'});
+  $('in-note').textContent=note;
+
+  // verdict
+  const good=s=>s==='reached'||s==='ok'||s==='demanding';
+  let v;
+  if(A.over) v=T('over');
+  else if(A2.st==='reached') v=T('vDone');
+  else if(good(A2.st)) v=T('vBoth',{a1:nf(A1.avg??0),a2:nf(A2.avg??0)});
+  else if(good(A1.st)) v=T('vOne',{a1:nf(A1.avg??0)});
+  else if(A1.st==='risk'||A2.st==='risk') v=T('vRisk');
+  else v=T('vNone');
+  $('verdict').textContent=v;
+
+  // tiles
+  const localEnd=new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(END-60000));
+  const tile=(k,val,sub)=>'<div class="tile"><div class="k">'+k+'</div><div class="v">'+val+'</div><div class="s">'+sub+'</div></div>';
+  $('tiles').innerHTML=
+    tile(T('kPace'),A.pace?T('vPace',{h:nf(A.pace.h)}):'—',A.pace?T('sPace',{m:nf(A.pace.m),d:nf(A.elapsed)}):T('nodata'))
+   +tile(T('kLeft'),A.over?'—':dur(END-now),T('sLeft')+'<br>'+T('sLeftLocal',{x:localEnd}))
+   +tile(T('kProj'),A.proj?T('vProj',{h:nf(A.proj.h,0)}):'—',A.proj?T('sProj',{m:nf(A.proj.m,0)}):T('nodata'));
+  $('bars').innerHTML=bar(T('barH'),state.hours,[40,70],Math.max(75,state.hours*1.05),' h')+bar(T('barM'),state.members,[25,60],Math.max(65,state.members*1.05),'');
+
+  // tier cards
+  $('tier-cards').innerHTML=A.tiers.map(r=>{
+    const hl=r.needH===0?T('hDone'):A.nW===0?T('hNone'):r.short>0?T('hShort',{m:nf(r.maxReach),s:nf(r.short)}):T('hGo',{n:nf(r.needH),a:nf(r.avg)});
+    const ml=r.needM===0?T('mDone'):(r.perDayM==null?'—':A.pace?T('mGo',{n:r.needM,p:nf(r.perDayM),r:nf(A.pace.m)}):T('mGoNoPace',{n:r.needM,p:nf(r.perDayM)}));
+    const el=r.lo==null?T('eNone'):(Math.round(r.lo)===Math.round(r.hi)?T('eOne',{n:nf(r.lo,0)}):T('eRange',{a:nf(r.lo,0),b:nf(r.hi,0)}));
+    return '<article class="tier st-'+r.st+'"><header><h3>'+T('cardT',{n:r.T.id,p:r.T.pct})+'</h3><span class="chip chip-'+r.st+'">'+I[state.lang].chip[r.st]+'</span></header><dl>'
+     +'<div><dt>'+T('rH')+'</dt><dd>'+hl+'</dd></div>'
+     +'<div><dt>'+T('rM')+'</dt><dd>'+ml+'</dd></div>'
+     +'<div><dt>'+T('rE')+'</dt><dd>'+el+'</dd></div>'
+     +'<div><dt>'+T('rB')+'</dt><dd class="fine">'+T('bonusTxt',{p:r.T.pct,c:r.T.cap.toLocaleString(state.lang==='ro'?'ro-RO':'en-US')})+'</dd></div>'
+     +'</dl></article>';
+  }).join('');
+
+  // plan
+  const R=A.tiers[state.tier-1];
+  renderCharts(A,R,now);
+  $('h-plan').textContent=T('planH',{n:R.T.id});
+  const warns=[];
+  if(A.over){ $('plan-sub').textContent=T('over'); $('plan-table').innerHTML=''; $('warns').innerHTML=''; restore(act); return; }
+  if(R.needH===0) $('plan-sub').textContent=T('planDone');
+  else if(A.nW===0) $('plan-sub').textContent=T('planNoDay');
+  else $('plan-sub').textContent=T('planSub',{n:nf(R.needH),d:A.nW,w:wdWord(A.nW),a:nf(R.avg)});
+  if(R.short>0) warns.push(['bad',T('wShort',{m:nf(R.maxReach),s:nf(R.short)})]);
+  if(R.needH>0&&A.days.some(d=>HOLIDAYS.includes(d.k)&&!d.work)){
+    const s2={...state,work:{...state.work,8:true,9:true}};
+    const B=analyze(s2,now).tiers[state.tier-1];
+    if(B.avg!=null&&B.avg<(R.avg??Infinity)) warns.push(['info',T('wHoliday',{a:nf(B.avg)})]);
+  }
+  let run=0,heavy=false;
+  A.days.forEach((d,i)=>{ if(R.alloc[i]>=7){run++; if(run>=3)heavy=true;} else run=0; });
+  if(heavy) warns.push(['warn',T('wHeavy')]);
+  if(A.leftToday<state.maxH&&A.days[0].work&&R.needH>0) warns.push(['info',T('wToday',{x:nf(A.leftToday)})]);
+  $('warns').innerHTML=warns.map(w=>'<li class="'+w[0]+'">'+w[1]+'</li>').join('');
+
+  let tot=state.hours,sum=0;
+  const rows=A.days.map((d,i)=>{
+    const h=R.alloc[i],isToday=i===0,hol=HOLIDAYS.includes(d.k);
+    let cells;
+    if(!d.work){ cells='<td class="num" colspan="3">'+T('rest')+'</td>'; }
+    else {
+      tot+=h; sum+=h;
+      const n=h>0?Math.ceil(h/3-1e-9):0;
+      const blocks=h<=0?'—':(n===1?fmtHM(h):n+' × '+fmtHM(h/n));
+      const lv=h<=4?'light':h<=6.5?'steady':h<=8?'heavy':'vheavy';
+      cells='<td class="num">'+nf(h)+' h '+(h>0?'<span class="chip chip-'+lv+'">'+I[state.lang].lvl[lv]+'</span>':'')+'</td><td>'+blocks+'</td><td class="num">'+nf(tot)+' h</td>';
+    }
+    return '<tr class="'+(d.work?'':'off ')+(isToday?'today':'')+'"><td><input type="checkbox" id="w'+d.k+'" data-k="'+d.k+'" '+(d.work?'checked':'')+' aria-label="'+T('workDay',{d:dayLabel(d.k)})+'"></td>'
+     +'<td>'+dayLabel(d.k)+(isToday?'<span class="tag now">'+T('today')+'</span>':'')+(hol?'<span class="tag">'+T('holiday')+'</span>':'')+'</td>'+cells+'</tr>';
+  }).join('');
+  $('plan-table').innerHTML='<thead><tr><th>'+T('thWork')+'</th><th>'+T('thDay')+'</th><th>'+T('thHours')+'</th><th>'+T('thSess')+'</th><th>'+T('thTot')+'</th></tr></thead><tbody>'+rows+'</tbody>'
+   +'<tfoot><tr><td></td><td>'+T('foot')+'</td><td class="num">'+nf(sum)+' h</td><td>'+T('footEnd')+'</td><td class="num">'+nf(state.hours+sum)+' h</td></tr></tfoot>';
+  $('plan-table').querySelectorAll('input[data-k]').forEach(c=>c.addEventListener('change',e=>{
+    state.work[e.target.dataset.k]=e.target.checked; commit();
+  }));
+  restore(act);
+}
+let logTimer=null;
+function scheduleLog(){
+  clearTimeout(logTimer);
+  logTimer=setTimeout(()=>{
+    if(!(state.hours>0||state.members>0))return;
+    const t=Date.now(),r={t,h:state.hours,m:state.members},H=state.hist,last=H[H.length-1];
+    if(last&&t-last.t<HOUR)H[H.length-1]=r;else H.push(r);
+    commit();
+  },1200);
+}
+const dayShort=k=>new Intl.DateTimeFormat(loc(),{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,11,16+k)));
+const fmtDT=t=>new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(t));
+
+function lineChart(o){
+  const W=640,H=250,L=42,R=14,Tp=14,B=30;
+  const x=t=>L+(Math.min(Math.max(t,START),END)-START)/(END-START)*(W-L-R);
+  const y=v=>Tp+(1-Math.min(v,o.max)/o.max)*(H-Tp-B);
+  let g='';
+  for(let v=0;v<=o.max;v+=o.step) g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
+  for(let k=0;k<=14;k+=2) g+='<text x="'+x(START+k*DAY)+'" y="'+(H-8)+'" text-anchor="middle">'+dayShort(k)+'</text>';
+  o.goals.forEach(G=>{g+='<line class="tg" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(G.v)+'" y2="'+y(G.v)+'"/><text x="'+(W-R-4)+'" y="'+(y(G.v)-5)+'" text-anchor="end">'+G.label+'</text>';});
+  const pts=a=>a.map(p=>x(p.t).toFixed(1)+','+y(p.v).toFixed(1)).join(' ');
+  if(o.plan&&o.plan.length>1) g+='<polyline class="pl" points="'+pts(o.plan)+'"/>';
+  const act=[{t:START,v:0}].concat(o.data);
+  g+='<polyline class="ac" points="'+pts(act)+'"/>';
+  o.data.forEach(p=>{
+    g+='<g><title>'+fmtDT(p.t)+' : '+nf(p.v)+o.unit+'</title><circle cx="'+x(p.t)+'" cy="'+y(p.v)+'" r="14" fill="transparent"/><circle class="dot" cx="'+x(p.t)+'" cy="'+y(p.v)+'" r="4.5"/></g>';
+  });
+  const last=o.data[o.data.length-1];
+  if(last){const lx=x(last.t),ly=y(last.v),right=lx>W-70;
+    g+='<text class="lastv" x="'+(right?lx-8:lx+8)+'" y="'+(ly-8)+'" text-anchor="'+(right?'end':'start')+'">'+nf(last.v)+o.unit+'</text>';}
+  const lbl=o.title+': '+(last?nf(last.v)+o.unit:'—');
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+lbl+'">'+g+'</svg>';
+}
+function renderCharts(A,R,now){
+  const H=state.hist.slice().sort((p,q)=>p.t-q.t);
+  $('ch-h-t').textContent=T('chH');
+  $('ch-m-t').textContent=T('chM');
+  const ceil10=v=>Math.ceil(v/10)*10;
+  const planH=[],planM=[];
+  if(!A.over){
+    planH.push({t:now,v:state.hours});
+    let c=state.hours;
+    A.days.forEach((d,i)=>{ if(d.work)c+=R.alloc[i]; planH.push({t:START+(d.k+1)*DAY,v:c}); });
+    planM.push({t:now,v:state.members},{t:END,v:Math.max(state.members,R.T.members)});
+  }
+  const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05)));
+  const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05)));
+  $('ch-h').innerHTML=lineChart({title:T('chH'),unit:' h',max:mxH,step:10,goals:[{v:40,label:'15% · 40 h'},{v:70,label:'30% · 70 h'}],data:H.map(r=>({t:r.t,v:r.h})),plan:planH});
+  $('ch-m').innerHTML=lineChart({title:T('chM'),unit:'',max:mxM,step:10,goals:[{v:25,label:'15% · 25'},{v:60,label:'30% · 60'}],data:H.map(r=>({t:r.t,v:r.m})),plan:planM});
+  const sw=(cls,extra)=>'<svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" class="'+cls+'" '+(extra||'')+'/></svg>';
+  $('legend').innerHTML=
+    '<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--accent);stroke-width:2.5"/><circle cx="14" cy="5" r="4.5" style="fill:var(--accent);stroke:var(--surface);stroke-width:2"/></svg>'+T('lgRead')+'</li>'
+   +'<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--ink);stroke-width:2;stroke-dasharray:7 5;opacity:.75"/></svg>'+T('lgPlan')+' / '+T('lgNeed')+'</li>'
+   +'<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:2 4"/></svg>'+T('lgGoal')+'</li>';
+  // readings table, newest first
+  const idx=state.hist.map((r,i)=>i).sort((a,b)=>state.hist[b].t-state.hist[a].t);
+  $('hist-table').innerHTML='<thead><tr><th>'+T('thDate')+'</th><th>'+T('thHrs')+'</th><th>'+T('thMem')+'</th><th></th></tr></thead><tbody>'
+    +idx.map(i=>{const r=state.hist[i];return '<tr><td>'+fmtDT(r.t)+'</td><td class="num">'+nf(r.h)+' h</td><td class="num">'+nf(r.m,0)+'</td><td><button type="button" class="del" data-del="'+i+'" aria-label="'+T('delL',{d:fmtDT(r.t)})+'">'+T('del')+'</button></td></tr>';}).join('')+'</tbody>';
+  $('hist-table').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{state.hist.splice(+b.dataset.del,1);commit();}));
+}
+function restore(id){ if(id&&/^w\d+$/.test(id)){const e=$(id); if(e)e.focus();} }
+
+function init(){
+  $('in-hours').value=state.hours;
+  $('in-members').value=state.members;
+  $('in-max').value=state.maxH;
+  $('tier-'+state.tier).checked=true;
+  const touch=()=>{state.touched=true;state.stamp=Date.now();scheduleLog();};
+  $('in-hours').addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));state.hours=isFinite(x)&&x>0?x:0;touch();commit();});
+  $('in-members').addEventListener('input',e=>{const x=parseInt(e.target.value,10);state.members=isFinite(x)&&x>0?x:0;touch();commit();});
+  $('in-max').addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));state.maxH=isFinite(x)?Math.min(12,Math.max(1,x)):8;commit();});
+  document.querySelectorAll('input[name=tier]').forEach(r=>r.addEventListener('change',e=>{state.tier=+e.target.value;commit();}));
+  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{state.lang=b.dataset.lang;commit();}));
+  $('bk-copy').addEventListener('click',async()=>{
+    const txt=JSON.stringify({v:1,hist:state.hist});
+    $('bk-text').value=txt;
+    try{await navigator.clipboard.writeText(txt);$('bk-msg').textContent=T('bkCopied');}
+    catch(e){$('bk-text').select();$('bk-msg').textContent=T('bkManual');}
+  });
+  $('bk-restore').addEventListener('click',()=>{
+    try{
+      const d=JSON.parse($('bk-text').value);
+      const a=(d.hist||[]).filter(r=>r&&isFinite(r.t)&&isFinite(r.h)&&isFinite(r.m)).map(r=>({t:+r.t,h:+r.h,m:+r.m})).sort((p,q)=>p.t-q.t);
+      if(!a.length)throw new Error('empty');
+      state.hist=a;const L=a[a.length-1];
+      state.hours=L.h;state.members=L.m;state.touched=true;state.stamp=L.t;
+      $('in-hours').value=L.h;$('in-members').value=L.m;
+      commit();$('bk-msg').textContent=T('bkOk',{n:a.length});
+    }catch(e){$('bk-msg').textContent=T('bkErr');}
+  });
+  try{window.claude?.hot?.snapshot(()=>({state}));}catch(e){}
+  render();
+  setInterval(render,60000);
+}
+function start(d){
+  state=Object.assign(defaults(),loadLS(),(d&&d.state)||{});
+  state.work=Object.assign(defaults().work,state.work);
+  if(!Array.isArray(state.hist))state.hist=defaults().hist;
+  init();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
