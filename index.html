@@ -567,15 +567,15 @@ function render(){
   };
   $('tier-cards').innerHTML=A.tiers.map(r=>{
     const hOut=r.needH>0&&(A.nW===0||r.short>0);
-    const hHead=A.nW===0?T('hNone'):r.short>0?'⛔ '+T('hShort',{m:nf(r.maxReach),s:nf(r.short)}):'⏱️ '+T('gLeft',{n:nf(r.needH)+' h'});
+    const hHead=A.nW===0?T('hNone'):r.short>0?'⛔ '+T('hShort',{m:nf(r.maxReach),s:nf(r.short)}):T('gLeft',{n:nf(r.needH)+' h'});
     const hSub=(A.nW===0||r.short>0||r.avg==null)?'':T('subH',{a:nf(r.avg)});
     const mSub=r.perDayM==null?'':A.pace?T('subM',{p:nf(r.perDayM),r:nf(A.pace.m)}):T('subMn',{p:nf(r.perDayM)});
-    const mHead='👥 '+T('gLeft',{n:r.needM});
+    const mHead=T('gLeft',{n:r.needM});
     const el=r.lo==null?T('eNone'):(Math.round(r.lo)===Math.round(r.hi)?T('eOne',{n:nf(r.lo,0)}):T('eRange',{a:nf(r.lo,0),b:nf(r.hi,0)}));
     return '<article class="tier st-'+r.st+'"><header><h3>'+T('cardT',{n:r.T.id,p:r.T.pct})+'</h3><span class="chip chip-'+r.st+'">'+EMO[r.st]+' '+I[state.lang].chip[r.st]+'</span></header>'
      +goal('⏱️',T('rH'),state.hours,r.T.hours,r.needH,' h',hHead,hSub,hOut)
      +goal('👥',T('rM'),state.members,r.T.members,r.needM,'',mHead,mSub,false)
-     +'<div class="tfoot"><div><span aria-hidden="true">🔮</span><span>'+T('rE')+' : <b>'+el+'</b></span></div>'
+     +'<div class="tfoot"><div><span aria-hidden="true">🔮</span><span>'+T('rE')+(state.lang==='fr'?' : ':': ')+'<b>'+el+'</b></span></div>'
      +'<div><span aria-hidden="true">💰</span><span class="fine">'+T('bonusTxt',{p:r.T.pct,c:r.T.cap.toLocaleString(state.lang==='en'?'en-US':loc())})+'</span></div></div></article>';
   }).join('');
 
