@@ -75,6 +75,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .opt.o1 small,.opt.o2 small{color:var(--ink)}
   .opt.o1 input:checked+span{border-color:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)}
   .opt.o2 input:checked+span{border-color:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
+  .opt input:not(:checked)+span{filter:grayscale(1);opacity:.7;transition:filter .15s,opacity .15s}
+  .opt:hover input:not(:checked)+span{filter:grayscale(.4);opacity:.9}
   .opt input:checked+span::after{content:"\2713";position:absolute;top:8px;right:14px;font-size:1.2rem;font-weight:800}
   .opt.o1 input:checked+span::after{color:var(--warn)} .opt.o2 input:checked+span::after{color:var(--good)}
   .note{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:.9rem;font-weight:600}
