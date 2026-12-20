@@ -108,6 +108,23 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .chip-demanding,.chip-risk,.chip-heavy,.chip-steady{background:var(--warn-bg);color:var(--warn)}
   .chip-out,.chip-vheavy{background:var(--bad-bg);color:var(--bad)}
   .chip-steady{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .tier{padding:16px}
+  .goal{display:flex;gap:12px;padding:12px;border-radius:12px;background:var(--surface,#fff);border:1px solid var(--line);margin-bottom:10px}
+  .gi{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:1.35rem;background:var(--line)}
+  .gb{flex:1;min-width:0}
+  .gt{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .gt b{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .gv{font-weight:800;font-size:.9rem}
+  .gbar{height:10px;border-radius:6px;background:var(--line);margin:7px 0 8px;overflow:hidden}
+  .gbar i{display:block;height:100%;border-radius:6px;background:var(--accent);transition:width .3s}
+  .gm{font-size:1.12rem;font-weight:800;line-height:1.25}
+  .gs{font-size:.85rem;color:var(--muted);font-weight:500;margin-top:2px}
+  .g-done .gi{background:var(--good-bg)} .g-done .gbar i{background:var(--good)} .g-done .gm{color:var(--good)}
+  .g-almost .gi{background:var(--warn-bg)} .g-almost .gbar i{background:var(--warn)} .g-almost .gm{color:var(--warn)}
+  .g-out .gi{background:var(--bad-bg)} .g-out .gbar i{background:var(--bad)} .g-out .gm{color:var(--bad)}
+  .tfoot{display:grid;gap:6px;font-size:.88rem;font-weight:600;margin-top:4px}
+  .tfoot div{display:flex;gap:8px;align-items:flex-start}
+  .tfoot .fine{font-weight:500}
   .tier dl{margin:0;display:grid;gap:8px}
   .tier dt{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
   .tier dd{margin:0;font-weight:600}
@@ -315,7 +332,7 @@ en:{
  cardT:'Tier {n} · {p}%',
  chip:{reached:'Reached',ok:'Reachable',demanding:'Demanding',risk:'Members at risk',out:'Out of reach'},
  rH:'Hours',rM:'New members',rE:'Expected new members',rB:'Bonus',
- hDone:'Reached',hNone:'No working day selected',hGo:'{n} h to go, about {a} h per working day',hShort:'Even at the maximum you reach {m} h, {s} h short',
+ hDone:'Reached',gDone:'Goal reached, well done!',gAlmost:'Almost there! Just {n} more',gLeft:'{n} to go',subH:'about {a} h per working day',subM:'about {p} per day (your pace: {r}/day)',subMn:'about {p} per day',hNone:'No working day selected',hGo:'{n} h to go, about {a} h per working day',hShort:'Even at the maximum you reach {m} h, {s} h short',
  mDone:'Reached',mGo:'{n} to go, about {p} per day (your pace: {r}/day)',mGoNoPace:'{n} to go, about {p} per day',
  eOne:'about {n}',eRange:'about {a} to {b}',eNone:'Not enough data yet',
  bonusTxt:'{p}% of earnings from Dec 30 to Jan 12, up to ${c}',
@@ -375,7 +392,7 @@ ro:{
  cardT:'Nivelul {n} · {p}%',
  chip:{reached:'Atins',ok:'Realizabil',demanding:'Solicitant',risk:'Membri în pericol',out:'Imposibil'},
  rH:'Ore',rM:'Membri noi',rE:'Membri noi estimați',rB:'Bonus',
- hDone:'Atins',hNone:'Nicio zi de lucru selectată',hGo:'{n} h de făcut, aproximativ {a} h pe zi lucrată',hShort:'Chiar și la maximum ajungi la {m} h, adică lipsesc {s} h',
+ hDone:'Atins',gDone:'Obiectiv atins, bravo!',gAlmost:'Aproape! Încă {n}',gLeft:'Încă {n}',subH:'aproximativ {a} h pe zi lucrată',subM:'aproximativ {p} pe zi (ritmul tău: {r}/zi)',subMn:'aproximativ {p} pe zi',hNone:'Nicio zi de lucru selectată',hGo:'{n} h de făcut, aproximativ {a} h pe zi lucrată',hShort:'Chiar și la maximum ajungi la {m} h, adică lipsesc {s} h',
  mDone:'Atins',mGo:'{n} de adus, aproximativ {p} pe zi (ritmul tău: {r}/zi)',mGoNoPace:'{n} de adus, aproximativ {p} pe zi',
  eOne:'aproximativ {n}',eRange:'aproximativ {a} – {b}',eNone:'Încă prea puține date',
  bonusTxt:'{p}% din veniturile de pe 30 decembrie – 12 ianuarie, până la {c} $',
@@ -435,7 +452,7 @@ fr:{
  cardT:"Palier {n} · {p} %",
  chip:{reached:"Atteint",ok:"Réalisable",demanding:"Exigeant",risk:"Membres en danger",out:"Hors de portée"},
  rH:"Heures",rM:"Nouveaux membres",rE:"Nouveaux membres estimés",rB:"Bonus",
- hDone:"Atteint",hNone:"Aucun jour de travail sélectionné",hGo:"{n} h à faire, environ {a} h par jour travaillé",hShort:"Même au maximum, vous atteignez {m} h, soit {s} h de moins que l'objectif",
+ hDone:"Atteint",gDone:"Objectif atteint, bravo !",gAlmost:"Presque ! Encore {n}",gLeft:"Encore {n}",subH:"environ {a} h par jour travaillé",subM:"environ {p} par jour (votre rythme : {r}/jour)",subMn:"environ {p} par jour",hNone:"Aucun jour de travail sélectionné",hGo:"{n} h à faire, environ {a} h par jour travaillé",hShort:"Même au maximum, vous atteignez {m} h, soit {s} h de moins que l'objectif",
  mDone:"Atteint",mGo:"{n} à trouver, environ {p} par jour (votre rythme : {r}/jour)",mGoNoPace:"{n} à trouver, environ {p} par jour",
  eOne:"environ {n}",eRange:"environ {a} à {b}",eNone:"Pas encore assez de données",
  bonusTxt:"{p} % des gains du 30 décembre au 12 janvier, jusqu'à {c} $",
@@ -538,16 +555,28 @@ function render(){
   $('bars').innerHTML=bar(T('barH'),state.hours,[{v:40,p:15},{v:70,p:30}],Math.max(75,state.hours*1.05),' h',90)+bar(T('barM'),state.members,[{v:25,p:15},{v:60,p:30}],Math.max(65,state.members*1.05),' '+T('unitM'),140);
 
   // tier cards
+  const EMO={reached:'🎉',ok:'👍',demanding:'💪',risk:'⚠️',out:'⛔'};
+  const goal=(icon,label,cur,target,need,unit,head,sub,bad)=>{
+    const st=need===0?'done':bad?'out':need<=0.15*target?'almost':'go';
+    const pc=Math.min(100,cur/target*100);
+    const msg=st==='done'?'✅ '+T('gDone'):st==='almost'?'🔥 '+T('gAlmost',{n:need+unit}):head;
+    return '<div class="goal g-'+st+'"><div class="gi" aria-hidden="true">'+icon+'</div><div class="gb">'
+     +'<div class="gt"><b>'+label+'</b><span class="gv">'+nf(cur)+' / '+target+unit+'</span></div>'
+     +'<div class="gbar" role="img" aria-label="'+label+' '+nf(cur)+' / '+target+unit+'"><i style="width:'+pc+'%"></i></div>'
+     +'<div class="gm">'+msg+'</div>'+(st==='done'||!sub?'':'<div class="gs">'+sub+'</div>')+'</div></div>';
+  };
   $('tier-cards').innerHTML=A.tiers.map(r=>{
-    const hl=r.needH===0?T('hDone'):A.nW===0?T('hNone'):r.short>0?T('hShort',{m:nf(r.maxReach),s:nf(r.short)}):T('hGo',{n:nf(r.needH),a:nf(r.avg)});
-    const ml=r.needM===0?T('mDone'):(r.perDayM==null?'—':A.pace?T('mGo',{n:r.needM,p:nf(r.perDayM),r:nf(A.pace.m)}):T('mGoNoPace',{n:r.needM,p:nf(r.perDayM)}));
+    const hOut=r.needH>0&&(A.nW===0||r.short>0);
+    const hHead=A.nW===0?T('hNone'):r.short>0?'⛔ '+T('hShort',{m:nf(r.maxReach),s:nf(r.short)}):'⏱️ '+T('gLeft',{n:nf(r.needH)+' h'});
+    const hSub=(A.nW===0||r.short>0||r.avg==null)?'':T('subH',{a:nf(r.avg)});
+    const mSub=r.perDayM==null?'':A.pace?T('subM',{p:nf(r.perDayM),r:nf(A.pace.m)}):T('subMn',{p:nf(r.perDayM)});
+    const mHead='👥 '+T('gLeft',{n:r.needM});
     const el=r.lo==null?T('eNone'):(Math.round(r.lo)===Math.round(r.hi)?T('eOne',{n:nf(r.lo,0)}):T('eRange',{a:nf(r.lo,0),b:nf(r.hi,0)}));
-    return '<article class="tier st-'+r.st+'"><header><h3>'+T('cardT',{n:r.T.id,p:r.T.pct})+'</h3><span class="chip chip-'+r.st+'">'+I[state.lang].chip[r.st]+'</span></header><dl>'
-     +'<div><dt>'+T('rH')+'</dt><dd>'+hl+'</dd></div>'
-     +'<div><dt>'+T('rM')+'</dt><dd>'+ml+'</dd></div>'
-     +'<div><dt>'+T('rE')+'</dt><dd>'+el+'</dd></div>'
-     +'<div><dt>'+T('rB')+'</dt><dd class="fine">'+T('bonusTxt',{p:r.T.pct,c:r.T.cap.toLocaleString(state.lang==='en'?'en-US':loc())})+'</dd></div>'
-     +'</dl></article>';
+    return '<article class="tier st-'+r.st+'"><header><h3>'+T('cardT',{n:r.T.id,p:r.T.pct})+'</h3><span class="chip chip-'+r.st+'">'+EMO[r.st]+' '+I[state.lang].chip[r.st]+'</span></header>'
+     +goal('⏱️',T('rH'),state.hours,r.T.hours,r.needH,' h',hHead,hSub,hOut)
+     +goal('👥',T('rM'),state.members,r.T.members,r.needM,'',mHead,mSub,false)
+     +'<div class="tfoot"><div><span aria-hidden="true">🔮</span><span>'+T('rE')+' : <b>'+el+'</b></span></div>'
+     +'<div><span aria-hidden="true">💰</span><span class="fine">'+T('bonusTxt',{p:r.T.pct,c:r.T.cap.toLocaleString(state.lang==='en'?'en-US':loc())})+'</span></div></div></article>';
   }).join('');
 
   // plan
