@@ -170,15 +170,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <ul class="legend" id="legend"></ul>
     <div class="hist">
       <h3 data-i="histH">Your readings</h3>
+      <p class="msg" id="sync-status" aria-live="polite" style="margin:0 0 8px"></p>
       <div class="scroll"><table id="hist-table"></table></div>
     </div>
     <details class="bk">
       <summary data-i="bkH">Backup</summary>
       <p data-i="bkHint"></p>
+      <p id="cloud-note" data-i="cloudNote" hidden></p>
       <textarea id="bk-text" aria-label="Backup" spellcheck="false"></textarea>
       <div class="row">
         <button type="button" class="btn" id="bk-copy" data-i="bkCopy">Copy backup</button>
         <button type="button" class="btn alt" id="bk-restore" data-i="bkRestore">Restore from text</button>
+        <button type="button" class="btn alt" id="bk-cloud" data-i="cloudBtn" hidden>Restore from cloud</button>
         <span class="msg" id="bk-msg" aria-live="polite"></span>
       </div>
     </details>
@@ -333,6 +336,9 @@ en:{
  foot:'Planned total',footEnd:'Total on Dec 29',
  wd:['working day','working days'],
  dur:'{d} d {h} h {m} min',
+ cloudBtn:'Restore from cloud',cloudNote:'Each reading is also saved, with the time you entered it, to an online spreadsheet kept by the person who set up this page.',
+ cloudEmpty:'Nothing saved in the cloud yet.',cloudErr:'Could not reach the cloud backup.',
+ syncOk:'Cloud backup: last saved {t}.',syncWait:'Cloud backup: {n} waiting to be sent.',syncNone:'Cloud backup: nothing sent yet.',
  chartsH:'Progress over time',chH:'Cumulative online hours',chM:'Cumulative new paying members',
  lgRead:'Your readings',lgPlan:'Plan for the chosen tier',lgNeed:'Pace needed',lgGoal:'Tier goals',
  chEmpty:'Enter your numbers above and the curve starts here.',
@@ -390,6 +396,9 @@ ro:{
  foot:'Total planificat',footEnd:'Total pe 29 decembrie',
  wd:['zi lucrată','zile lucrate'],
  dur:'{d} z {h} h {m} min',
+ cloudBtn:'Restaurează din cloud',cloudNote:'Fiecare introducere este salvată și într-un tabel online, cu ora la care a fost introdusă, păstrat de persoana care a configurat această pagină.',
+ cloudEmpty:'Nu există încă nimic salvat în cloud.',cloudErr:'Nu am putut contacta copia din cloud.',
+ syncOk:'Copie în cloud: ultima salvare {t}.',syncWait:'Copie în cloud: {n} în așteptare.',syncNone:'Copie în cloud: încă nimic trimis.',
  chartsH:'Progresul în timp',chH:'Ore online cumulate',chM:'Membri noi plătitori cumulați',
  lgRead:'Cifrele tale',lgPlan:'Planul pentru nivelul ales',lgNeed:'Ritm necesar',lgGoal:'Obiectivele nivelurilor',
  chEmpty:'Introdu cifrele de mai sus și curba începe aici.',
@@ -403,8 +412,9 @@ ro:{
 
 let state=null;
 const $=id=>document.getElementById(id);
-const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:(navigator.language||'en').toLowerCase().startsWith('ro')?'ro':'en',touched:false,stamp:null,hist:[{t:Date.UTC(2026,11,20,15,30),h:12,m:21}]};};
+const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:(navigator.language||'en').toLowerCase().startsWith('ro')?'ro':'en',touched:false,stamp:null,pending:[],synced:null,hist:[{t:Date.UTC(2026,11,20,15,30),h:12,m:21}]};};
 const KEY='holiday-bonus-planner-v1';
+const SYNC_URL='https://script.google.com/macros/s/AKfycbw9h3ObSipJNp1OXdr6qPS8NDH9hg_P0qRIEKm4z-VOmZptmJAVft5zYhFUx19hO4yg/exec';   // URL du script Google (Apps Script). Vide = sauvegarde en ligne désactivée.
 function loadLS(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
 function saveLS(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 function commit(){saveLS();try{window.claude?.hot?.snapshot(()=>({state}));}catch(e){}render();}
@@ -521,6 +531,35 @@ function render(){
   }));
   restore(act);
 }
+let flushing=false;
+async function cloudFlush(){
+  if(!SYNC_URL||flushing||!state.pending.length)return;
+  flushing=true;
+  try{
+    while(state.pending.length){
+      const r=state.pending[0];
+      const u=SYNC_URL+'?action=add&t='+r.t+'&h='+r.h+'&m='+r.m+'&lang='+state.lang;
+      const j=await (await fetch(u)).json();
+      if(!j||!j.ok)throw new Error('refused');
+      state.pending.shift();state.synced=Date.now();saveLS();
+    }
+  }catch(e){}
+  flushing=false;render();
+}
+async function cloudLoad(auto){
+  try{
+    const j=await (await fetch(SYNC_URL+'?action=list')).json();
+    const rows=(j.hist||[]).filter(r=>isFinite(r.t)&&isFinite(r.h)&&isFinite(r.m)).sort((p,q)=>p.t-q.t);
+    const a=[];
+    rows.forEach(r=>{const l=a[a.length-1];if(l&&r.t-l.t<HOUR)a[a.length-1]=r;else a.push(r);});
+    if(!a.length){if(!auto)$('bk-msg').textContent=T('cloudEmpty');return;}
+    state.hist=a;const L=a[a.length-1];
+    state.hours=L.h;state.members=L.m;state.touched=true;state.stamp=L.t;
+    $('in-hours').value=L.h;$('in-members').value=L.m;
+    commit();
+    if(!auto)$('bk-msg').textContent=T('bkOk',{n:a.length});
+  }catch(e){if(!auto)$('bk-msg').textContent=T('cloudErr');}
+}
 let logTimer=null;
 function scheduleLog(){
   clearTimeout(logTimer);
@@ -528,7 +567,8 @@ function scheduleLog(){
     if(!(state.hours>0||state.members>0))return;
     const t=Date.now(),r={t,h:state.hours,m:state.members},H=state.hist,last=H[H.length-1];
     if(last&&t-last.t<HOUR)H[H.length-1]=r;else H.push(r);
-    commit();
+    state.pending.push(r);
+    commit();cloudFlush();
   },1200);
 }
 const dayShort=k=>new Intl.DateTimeFormat(loc(),{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,11,16+k)));
@@ -576,6 +616,8 @@ function renderCharts(A,R,now){
     '<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--accent);stroke-width:2.5"/><circle cx="14" cy="5" r="4.5" style="fill:var(--accent);stroke:var(--surface);stroke-width:2"/></svg>'+T('lgRead')+'</li>'
    +'<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--ink);stroke-width:2;stroke-dasharray:7 5;opacity:.75"/></svg>'+T('lgPlan')+' / '+T('lgNeed')+'</li>'
    +'<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:2 4"/></svg>'+T('lgGoal')+'</li>';
+  const ss=$('sync-status');
+  ss.textContent=!SYNC_URL?'':state.pending.length?T('syncWait',{n:state.pending.length}):state.synced?T('syncOk',{t:fmtDT(state.synced)}):T('syncNone');
   // readings table, newest first
   const idx=state.hist.map((r,i)=>i).sort((a,b)=>state.hist[b].t-state.hist[a].t);
   $('hist-table').innerHTML='<thead><tr><th>'+T('thDate')+'</th><th>'+T('thHrs')+'</th><th>'+T('thMem')+'</th><th></th></tr></thead><tbody>'
@@ -612,14 +654,18 @@ function init(){
       commit();$('bk-msg').textContent=T('bkOk',{n:a.length});
     }catch(e){$('bk-msg').textContent=T('bkErr');}
   });
+  $('bk-cloud').hidden=!SYNC_URL;$('cloud-note').hidden=!SYNC_URL;
+  $('bk-cloud').addEventListener('click',()=>cloudLoad(false));
   try{window.claude?.hot?.snapshot(()=>({state}));}catch(e){}
   render();
   setInterval(render,60000);
+  if(SYNC_URL){ if(!state.touched)cloudLoad(true); cloudFlush(); setInterval(cloudFlush,60000); }
 }
 function start(d){
   state=Object.assign(defaults(),loadLS(),(d&&d.state)||{});
   state.work=Object.assign(defaults().work,state.work);
   if(!Array.isArray(state.hist))state.hist=defaults().hist;
+  if(!Array.isArray(state.pending))state.pending=[];
   init();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

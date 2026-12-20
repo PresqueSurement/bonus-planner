@@ -1,0 +1,64 @@
+/**
+ * Sauvegarde horodatée des relevés du planificateur de bonus.
+ * À coller dans Extensions > Apps Script d'un Google Sheet, puis
+ * Déployer > Nouveau déploiement > Application Web
+ *   Exécuter en tant que : Moi
+ *   Qui a accès : Tout le monde
+ */
+const SHEET_NAME = 'Releves';
+
+function getSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NAME);
+    sh.appendRow(['Reçu le (serveur)', 'Saisi le (appareil)', 'Heures en ligne', 'Nouveaux membres', 'Langue', 'Identifiant']);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function out_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.action === 'add') return add_(p);
+  return list_();
+}
+
+// Ajoute une ligne. L'identifiant (t) évite les doublons si la page renvoie deux fois le même relevé.
+function add_(p) {
+  const t = Number(p.t), h = Number(p.h), m = Number(p.m);
+  if (!isFinite(t) || !isFinite(h) || !isFinite(m) || h < 0 || h > 500 || m < 0 || m > 5000) {
+    return out_({ ok: false, error: 'invalid' });
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = getSheet_();
+    const last = sh.getLastRow();
+    if (last > 1) {
+      const from = Math.max(2, last - 200);
+      const ids = sh.getRange(from, 6, last - from + 1, 1).getValues().flat();
+      if (ids.indexOf(t) !== -1) return out_({ ok: true, duplicate: true });
+    }
+    sh.appendRow([new Date(), new Date(t), h, m, String(p.lang || '').slice(0, 2), t]);
+    return out_({ ok: true });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Renvoie tout l'historique, pour restaurer la page sur un autre appareil.
+function list_() {
+  const sh = getSheet_();
+  const last = sh.getLastRow();
+  if (last < 2) return out_({ hist: [] });
+  const rows = sh.getRange(2, 2, last - 1, 3).getValues();
+  const hist = rows
+    .map(r => ({ t: new Date(r[0]).getTime(), h: Number(r[1]), m: Number(r[2]) }))
+    .filter(r => isFinite(r.t) && isFinite(r.h) && isFinite(r.m));
+  return out_({ hist: hist });
+}
