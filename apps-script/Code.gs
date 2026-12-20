@@ -1,5 +1,5 @@
 /**
- * (v2 : ajout de la suppression de lignes)
+ * (v3 : suppression de lignes + réglages enregistrés : plafond d'heures, palier, jours travaillés)
  * Sauvegarde horodatée des relevés du planificateur de bonus.
  * À coller dans Extensions > Apps Script d'un Google Sheet, puis
  * Déployer > Nouveau déploiement > Application Web
@@ -27,6 +27,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'add') return add_(p);
   if (p.action === 'del') return del_(p);
+  if (p.action === 'setcfg') return setcfg_(p);
   return list_();
 }
 
@@ -75,14 +76,39 @@ function del_(p) {
   }
 }
 
+// Enregistre les réglages de la page (JSON court) dans l'onglet « Reglages », cellule A2.
+function setcfg_(p) {
+  const v = String(p.v || '');
+  let c;
+  try { c = JSON.parse(v); } catch (err) { return out_({ ok: false, error: 'json' }); }
+  if (!c || typeof c !== 'object' || v.length > 300) return out_({ ok: false, error: 'invalid' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName('Reglages');
+    if (!sh) { sh = ss.insertSheet('Reglages'); sh.appendRow(['Réglages (JSON)', 'Modifié le']); }
+    sh.getRange(2, 1, 1, 2).setValues([[v, new Date()]]);
+    return out_({ ok: true });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getCfg_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Reglages');
+  if (!sh || sh.getLastRow() < 2) return null;
+  try { return JSON.parse(String(sh.getRange(2, 1).getValue())); } catch (err) { return null; }
+}
+
 // Renvoie tout l'historique, pour restaurer la page sur un autre appareil.
 function list_() {
   const sh = getSheet_();
   const last = sh.getLastRow();
-  if (last < 2) return out_({ hist: [] });
+  if (last < 2) return out_({ hist: [], cfg: getCfg_() });
   const rows = sh.getRange(2, 2, last - 1, 3).getValues();
   const hist = rows
     .map(r => ({ t: new Date(r[0]).getTime(), h: Number(r[1]), m: Number(r[2]) }))
     .filter(r => isFinite(r.t) && isFinite(r.h) && isFinite(r.m));
-  return out_({ hist: hist });
+  return out_({ hist: hist, cfg: getCfg_() });
 }

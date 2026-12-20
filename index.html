@@ -654,13 +654,23 @@ function render(){
   $('plan-table').innerHTML='<thead><tr><th>'+T('thWork')+'</th><th>'+T('thDay')+'</th><th>'+T('thHours')+'</th><th>'+T('thSess')+'</th><th>'+T('thTot')+'</th></tr></thead><tbody>'+rows+'</tbody>'
    +'<tfoot><tr><td></td><td>'+T('foot')+'</td><td class="num">'+nf(sum)+' h</td><td>'+T('footEnd')+'</td><td class="num">'+nf(state.hours+sum)+' h</td></tr></tfoot>';
   $('plan-table').querySelectorAll('input[data-k]').forEach(c=>c.addEventListener('change',e=>{
-    state.work[e.target.dataset.k]=e.target.checked; commit();
+    state.work[e.target.dataset.k]=e.target.checked; commit(); cfgChanged();
   }));
   restore(act);
 }
+let cfgTimer=null;
+function cfgChanged(){state.cfgDirty=true;saveLS();clearTimeout(cfgTimer);cfgTimer=setTimeout(cloudFlush,1500);}
+const cfgOut=()=>JSON.stringify({maxH:state.maxH,tier:state.tier,work:Array.from({length:14},(_,k)=>state.work[k]?1:0).join('')});
+function cfgApply(c){
+  if(!c||typeof c!=='object')return;
+  if(isFinite(c.maxH))state.maxH=Math.min(12,Math.max(1,+c.maxH));
+  if(c.tier===1||c.tier===2)state.tier=c.tier;
+  if(typeof c.work==='string'&&c.work.length===14)for(let k=0;k<14;k++)state.work[k]=c.work[k]==='1';
+  $('in-max').value=state.maxH;$('in-max-r').value=state.maxH;$('tier-'+state.tier).checked=true;
+}
 let flushing=false;
 async function cloudFlush(){
-  if(!SYNC_URL||flushing||!(state.pending.length||state.pendingDel.length))return;
+  if(!SYNC_URL||flushing||!(state.pending.length||state.pendingDel.length||state.cfgDirty))return;
   flushing=true;
   try{
     while(state.pending.length){
@@ -675,6 +685,11 @@ async function cloudFlush(){
       if(!j||j.ok!==true)throw new Error('refused');
       state.pendingDel.shift();saveLS();
     }
+    if(state.cfgDirty){
+      const j=await (await fetch(SYNC_URL+'?action=setcfg&v='+encodeURIComponent(cfgOut()))).json();
+      if(!j||j.ok!==true)throw new Error('refused');
+      state.cfgDirty=false;saveLS();
+    }
   }catch(e){}
   flushing=false;render();
 }
@@ -684,7 +699,8 @@ async function cloudLoad(){
     const rows=(j.hist||[]).filter(r=>isFinite(r.t)&&isFinite(r.h)&&isFinite(r.m)).sort((p,q)=>p.t-q.t);
     const a=[];
     rows.forEach(r=>{const l=a[a.length-1];if(l&&r.t-l.t<MERGE)a[a.length-1]=r;else a.push(r);});
-    if(!a.length)return;
+    if(j.cfg)cfgApply(j.cfg);
+    if(!a.length){if(j.cfg)commit();return;}
     state.hist=a;const L=a[a.length-1];
     state.hours=L.h;state.members=L.m;state.touched=true;state.stamp=L.t;
     $('in-hours').value=fmtHMin(L.h);$('in-members').value=L.m;
@@ -775,10 +791,10 @@ function init(){
   $('in-hours').addEventListener('change',e=>{e.target.setAttribute('aria-invalid','false');e.target.value=fmtHMin(state.hours);});
   $('in-members').addEventListener('input',e=>{const x=parseInt(e.target.value,10);state.members=isFinite(x)&&x>0?x:0;touch();commit();});
   $('in-max-r').value=state.maxH;
-  $('in-max-r').addEventListener('input',e=>{state.maxH=+e.target.value;$('in-max').value=state.maxH;commit();});
-  $('in-max').addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));if(!isFinite(x))return;state.maxH=Math.min(12,Math.max(1,x));$('in-max-r').value=state.maxH;commit();});
+  $('in-max-r').addEventListener('input',e=>{state.maxH=+e.target.value;$('in-max').value=state.maxH;commit();cfgChanged();});
+  $('in-max').addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));if(!isFinite(x))return;state.maxH=Math.min(12,Math.max(1,x));$('in-max-r').value=state.maxH;commit();cfgChanged();});
   $('in-max').addEventListener('change',()=>{$('in-max').value=state.maxH;});
-  document.querySelectorAll('input[name=tier]').forEach(r=>r.addEventListener('change',e=>{state.tier=+e.target.value;commit();}));
+  document.querySelectorAll('input[name=tier]').forEach(r=>r.addEventListener('change',e=>{state.tier=+e.target.value;commit();cfgChanged();}));
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{state.lang=b.dataset.lang;commit();}));
 
   try{window.claude?.hot?.snapshot(()=>({state}));}catch(e){}
@@ -790,6 +806,7 @@ function start(d){
   const saved=loadLS();
   state=Object.assign(defaults(),saved,(d&&d.state)||{});
   if(!Array.isArray(state.pendingDel))state.pendingDel=[];
+  if(typeof state.cfgDirty!=='boolean')state.cfgDirty=false;
   state.work=Object.assign(defaults().work,state.work);
   if(!Array.isArray(state.hist))state.hist=defaults().hist;
   if(!Array.isArray(state.pending))state.pending=[];
