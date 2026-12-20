@@ -130,7 +130,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .track{position:relative;height:14px;border-radius:8px;background:var(--line);margin:0 10px}
   .fill{position:absolute;inset:0 auto 0 0;border-radius:8px;background:var(--accent);transition:width .3s}
   .tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.6}
-  .tick i{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.75rem;font-weight:700;color:var(--muted);white-space:nowrap}
+  .tick i{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.78rem;font-weight:600;color:var(--muted);white-space:nowrap}
+  .tick i b{color:var(--ink);font-weight:800}
   .bars .bar{padding-bottom:18px}
   </style>
   <section class="card" aria-labelledby="h-where">
@@ -497,7 +498,7 @@ function bar(label,val,ticks,max,unit){
   const pct=x=>Math.min(100,x/max*100);
   return '<div class="bar"><div class="bar-h"><span>'+label+'</span><span>'+nf(val)+unit+'</span></div>'
    +'<div class="track" role="img" aria-label="'+label+': '+nf(val)+unit+'"><div class="fill" style="width:'+pct(val)+'%"></div>'
-   +ticks.map(t=>'<span class="tick" style="left:'+pct(t)+'%"><i>'+t+unit+'</i></span>').join('')+'</div></div>';
+   +ticks.map(t=>'<span class="tick" style="left:'+pct(t.v)+'%"><i><b>'+t.p+(state.lang==='fr'?' %':'%')+'</b> · '+t.v+unit+'</i></span>').join('')+'</div></div>';
 }
 
 function render(){
@@ -531,7 +532,7 @@ function render(){
     tile(T('kPace'),A.pace?T('vPace',{h:nf(A.pace.h)}):'—',A.pace?T('sPace',{m:nf(A.pace.m),d:nf(A.elapsed)}):T('nodata'))
    +tile(T('kLeft'),A.over?'—':dur(END-now),T('sLeft')+'<br>'+T('sLeftLocal',{x:localEnd}))
    +tile(T('kProj'),A.proj?T('vProj',{h:nf(A.proj.h,0)}):'—',A.proj?T('sProj',{m:nf(A.proj.m,0)}):T('nodata'));
-  $('bars').innerHTML=bar(T('barH'),state.hours,[40,70],Math.max(75,state.hours*1.05),' h')+bar(T('barM'),state.members,[25,60],Math.max(65,state.members*1.05),'');
+  $('bars').innerHTML=bar(T('barH'),state.hours,[{v:40,p:15},{v:70,p:30}],Math.max(75,state.hours*1.05),' h')+bar(T('barM'),state.members,[{v:25,p:15},{v:60,p:30}],Math.max(65,state.members*1.05),'');
 
   // tier cards
   $('tier-cards').innerHTML=A.tiers.map(r=>{
