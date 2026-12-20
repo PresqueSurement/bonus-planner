@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
         <p class="hint" data-i="membersHint"></p>
       </div>
       <div class="field wide">
-        <label for="in-max" id="lbl-max" data-i="maxL">Maximum hours I accept per day</label>
+        <label for="in-max" id="lbl-max"><span data-i="maxL">Maximum hours I accept per day</span> <span class="how" data-i="maxHow">(drag the slider to adjust, or type the number directly in the box)</span></label>
         <div class="srow">
           <input type="range" id="in-max-r" min="1" max="12" step="0.5" aria-labelledby="lbl-max">
           <span class="hbox"><input type="number" id="in-max" inputmode="decimal" min="1" max="12" step="0.5"><span aria-hidden="true">h</span></span>
@@ -125,6 +125,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .tile .k{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
   .tile .v{font-size:1.5rem;font-weight:800;margin-top:4px}
   .tile .s{font-size:.85rem;color:var(--muted);margin-top:2px}
+  .how{font-weight:500;color:var(--muted);font-size:.85rem}
   .bars{display:grid;gap:22px;margin-top:20px}
   .bar-h{font-weight:700;font-size:.95rem;margin-bottom:26px}
   .track{position:relative;height:30px;border-radius:10px;background:var(--line);margin:0 10px}
@@ -292,7 +293,7 @@ en:{
  inH:'Your numbers right now',
  hoursL:'Online hours so far',hoursHint:'Total since Dec 16, as the dashboard shows it. Member Chat time does not count.',
  membersL:'New paying members so far',membersHint:'As the dashboard shows it.',
- maxL:'Maximum hours I accept per day',maxHint:'Between 1 and 12. Around 8 is a comfortable ceiling.',
+ maxL:'Maximum hours I accept per day',maxHow:'(drag the slider to adjust, or type the number directly in the box)',maxHint:'Between 1 and 12. Around 8 is a comfortable ceiling.',
  tierL:'Goal I am aiming for',
  t1:'Tier 1 · 15%',t1d:'40 h and 25 members. Bonus up to $500.',
  t2:'Tier 2 · 30%',t2d:'70 h and 60 members. Bonus up to $1,500.',
@@ -352,7 +353,7 @@ ro:{
  inH:'Cifrele tale de acum',
  hoursL:'Ore online până acum',hoursHint:'Totalul de la 16 decembrie, așa cum apare în tabloul de bord. Timpul din Member Chat nu se numără.',
  membersL:'Membri noi plătitori până acum',membersHint:'Așa cum apare în tabloul de bord.',
- maxL:'Maximum de ore pe zi pe care le accept',maxHint:'Între 1 și 12. Aproximativ 8 este un plafon confortabil.',
+ maxL:'Maximum de ore pe zi pe care le accept',maxHow:'(trage de cursor pentru a ajusta sau scrie direct numărul în casetă)',maxHint:'Între 1 și 12. Aproximativ 8 este un plafon confortabil.',
  tierL:'Obiectivul pe care îl vizez',
  t1:'Nivelul 1 · 15%',t1d:'40 h și 25 de membri. Bonus de până la 500 $.',
  t2:'Nivelul 2 · 30%',t2d:'70 h și 60 de membri. Bonus de până la 1.500 $.',
@@ -412,7 +413,7 @@ fr:{
  inH:"Vos chiffres du moment",
  hoursL:"Heures en ligne jusqu'à présent",hoursHint:"Total depuis le 16 décembre, tel qu'affiché sur le tableau de bord. Le temps passé en Member Chat ne compte pas.",
  membersL:"Nouveaux membres payants jusqu'à présent",membersHint:"Tel qu'affiché sur le tableau de bord.",
- maxL:"Maximum d'heures que j'accepte par jour",maxHint:"Entre 1 et 12. Environ 8 est un plafond confortable.",
+ maxL:"Maximum d'heures que j'accepte par jour",maxHow:"(faites glisser la barre pour ajuster, ou tapez directement le nombre dans la case)",maxHint:"Entre 1 et 12. Environ 8 est un plafond confortable.",
  tierL:"Objectif visé",
  t1:"Palier 1 · 15 %",t1d:"40 h et 25 membres. Bonus jusqu'à 500 $.",
  t2:"Palier 2 · 30 %",t2d:"70 h et 60 membres. Bonus jusqu'à 1 500 $.",
