@@ -153,13 +153,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .hist h3{font-size:.95rem;font-weight:800;margin-bottom:8px}
   .hist table{min-width:420px}
   .hist .del{font:700 .85rem var(--font);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}
-  .bk{margin-top:16px}
-  .bk summary{cursor:pointer;font-weight:700}
-  .bk p{color:var(--muted);font-size:.88rem;margin:8px 0}
-  .bk textarea{width:100%;min-height:88px;font:500 .8rem ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-  .bk .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;align-items:center}
-  .btn{font:700 .9rem var(--font);border:0;border-radius:10px;padding:9px 16px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
-  .btn.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
   .msg{font-size:.88rem;font-weight:700;color:var(--muted)}
   </style>
   <section class="card" aria-labelledby="h-charts">
@@ -172,20 +165,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <div class="hist">
       <h3 data-i="histH">Your readings</h3>
       <p class="msg" id="sync-status" aria-live="polite" style="margin:0 0 8px"></p>
+      <p class="hint" id="cloud-note" data-i="cloudNote" hidden style="margin:0 0 10px"></p>
       <div class="scroll"><table id="hist-table"></table></div>
     </div>
-    <details class="bk">
-      <summary data-i="bkH">Backup</summary>
-      <p data-i="bkHint"></p>
-      <p id="cloud-note" data-i="cloudNote" hidden></p>
-      <textarea id="bk-text" aria-label="Backup" spellcheck="false"></textarea>
-      <div class="row">
-        <button type="button" class="btn" id="bk-copy" data-i="bkCopy">Copy backup</button>
-        <button type="button" class="btn alt" id="bk-restore" data-i="bkRestore">Restore from text</button>
-        <button type="button" class="btn alt" id="bk-cloud" data-i="cloudBtn" hidden>Restore from cloud</button>
-        <span class="msg" id="bk-msg" aria-live="polite"></span>
-      </div>
-    </details>
   </section>
 
   <style>
@@ -608,19 +590,18 @@ async function cloudFlush(){
   }catch(e){}
   flushing=false;render();
 }
-async function cloudLoad(auto){
+async function cloudLoad(){
   try{
     const j=await (await fetch(SYNC_URL+'?action=list')).json();
     const rows=(j.hist||[]).filter(r=>isFinite(r.t)&&isFinite(r.h)&&isFinite(r.m)).sort((p,q)=>p.t-q.t);
     const a=[];
     rows.forEach(r=>{const l=a[a.length-1];if(l&&r.t-l.t<HOUR)a[a.length-1]=r;else a.push(r);});
-    if(!a.length){if(!auto)$('bk-msg').textContent=T('cloudEmpty');return;}
+    if(!a.length)return;
     state.hist=a;const L=a[a.length-1];
     state.hours=L.h;state.members=L.m;state.touched=true;state.stamp=L.t;
     $('in-hours').value=L.h;$('in-members').value=L.m;
     commit();
-    if(!auto)$('bk-msg').textContent=T('bkOk',{n:a.length});
-  }catch(e){if(!auto)$('bk-msg').textContent=T('cloudErr');}
+  }catch(e){}
 }
 let logTimer=null;
 function scheduleLog(){
@@ -699,29 +680,11 @@ function init(){
   $('in-max').addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));state.maxH=isFinite(x)?Math.min(12,Math.max(1,x)):8;commit();});
   document.querySelectorAll('input[name=tier]').forEach(r=>r.addEventListener('change',e=>{state.tier=+e.target.value;commit();}));
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{state.lang=b.dataset.lang;commit();}));
-  $('bk-copy').addEventListener('click',async()=>{
-    const txt=JSON.stringify({v:1,hist:state.hist});
-    $('bk-text').value=txt;
-    try{await navigator.clipboard.writeText(txt);$('bk-msg').textContent=T('bkCopied');}
-    catch(e){$('bk-text').select();$('bk-msg').textContent=T('bkManual');}
-  });
-  $('bk-restore').addEventListener('click',()=>{
-    try{
-      const d=JSON.parse($('bk-text').value);
-      const a=(d.hist||[]).filter(r=>r&&isFinite(r.t)&&isFinite(r.h)&&isFinite(r.m)).map(r=>({t:+r.t,h:+r.h,m:+r.m})).sort((p,q)=>p.t-q.t);
-      if(!a.length)throw new Error('empty');
-      state.hist=a;const L=a[a.length-1];
-      state.hours=L.h;state.members=L.m;state.touched=true;state.stamp=L.t;
-      $('in-hours').value=L.h;$('in-members').value=L.m;
-      commit();$('bk-msg').textContent=T('bkOk',{n:a.length});
-    }catch(e){$('bk-msg').textContent=T('bkErr');}
-  });
-  $('bk-cloud').hidden=!SYNC_URL;$('cloud-note').hidden=!SYNC_URL;
-  $('bk-cloud').addEventListener('click',()=>cloudLoad(false));
+  $('cloud-note').hidden=!SYNC_URL;
   try{window.claude?.hot?.snapshot(()=>({state}));}catch(e){}
   render();
   setInterval(render,60000);
-  if(SYNC_URL){ if(!state.touched)cloudLoad(true); cloudFlush(); setInterval(cloudFlush,60000); }
+  if(SYNC_URL){ if(!state.touched)cloudLoad(); cloudFlush(); setInterval(cloudFlush,60000); }
 }
 function start(d){
   state=Object.assign(defaults(),loadLS(),(d&&d.state)||{});
