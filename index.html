@@ -493,7 +493,7 @@ let state=null;
 const $=id=>document.getElementById(id);
 const SEED={t:Date.UTC(2026,11,20,15,0),h:12,m:21};   // relevé de départ : 20 déc., 16 h (CET)
 const MERGE=5*60000;                                    // deux saisies à moins de 5 min : la dernière remplace la précédente
-const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:(l=>l.startsWith('ro')?'ro':l.startsWith('fr')?'fr':'en')((navigator.language||'en').toLowerCase()),touched:false,stamp:null,pending:[],synced:null,hist:[{...SEED}]};};
+const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:(l=>l.startsWith('ro')?'ro':l.startsWith('fr')?'fr':'en')((navigator.language||'en').toLowerCase()),touched:false,stamp:null,pending:[],pendingDel:[],synced:null,hist:[{...SEED}]};};
 const KEY='holiday-bonus-planner-v1';
 const SYNC_URL='https://script.google.com/macros/s/AKfycbw9h3ObSipJNp1OXdr6qPS8NDH9hg_P0qRIEKm4z-VOmZptmJAVft5zYhFUx19hO4yg/exec';   // URL du script Google (Apps Script). Vide = sauvegarde en ligne désactivée.
 function loadLS(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
@@ -627,7 +627,7 @@ function render(){
 }
 let flushing=false;
 async function cloudFlush(){
-  if(!SYNC_URL||flushing||!state.pending.length)return;
+  if(!SYNC_URL||flushing||!(state.pending.length||state.pendingDel.length))return;
   flushing=true;
   try{
     while(state.pending.length){
@@ -636,6 +636,11 @@ async function cloudFlush(){
       const j=await (await fetch(u)).json();
       if(!j||!j.ok)throw new Error('refused');
       state.pending.shift();state.synced=Date.now();saveLS();
+    }
+    while(state.pendingDel.length){
+      const j=await (await fetch(SYNC_URL+'?action=del&t='+state.pendingDel[0])).json();
+      if(!j||j.ok!==true)throw new Error('refused');
+      state.pendingDel.shift();saveLS();
     }
   }catch(e){}
   flushing=false;render();
@@ -722,7 +727,7 @@ function renderCharts(A,R,now){
   const idx=state.hist.map((r,i)=>i).sort((a,b)=>state.hist[b].t-state.hist[a].t);
   $('hist-table').innerHTML='<thead><tr><th>'+T('thDate')+'</th><th>'+T('thHrs')+'</th><th>'+T('thMem')+'</th><th></th></tr></thead><tbody>'
     +idx.map(i=>{const r=state.hist[i];return '<tr><td>'+fmtDT(r.t)+'</td><td class="num">'+nf(r.h)+' h</td><td class="num">'+nf(r.m,0)+'</td><td><button type="button" class="del" data-del="'+i+'" aria-label="'+T('delL',{d:fmtDT(r.t)})+'">'+T('del')+'</button></td></tr>';}).join('')+'</tbody>';
-  $('hist-table').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{state.hist.splice(+b.dataset.del,1);commit();}));
+  $('hist-table').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{const r=state.hist.splice(+b.dataset.del,1)[0];const k=state.pending.findIndex(x=>x.t===r.t);if(k>=0)state.pending.splice(k,1);else state.pendingDel.push(r.t);commit();cloudFlush();}));
 }
 function restore(id){ if(id&&/^w\d+$/.test(id)){const e=$(id); if(e)e.focus();} }
 
@@ -749,6 +754,7 @@ function init(){
 function start(d){
   const saved=loadLS();
   state=Object.assign(defaults(),saved,(d&&d.state)||{});
+  if(!Array.isArray(state.pendingDel))state.pendingDel=[];
   state.work=Object.assign(defaults().work,state.work);
   if(!Array.isArray(state.hist))state.hist=defaults().hist;
   if(!Array.isArray(state.pending))state.pending=[];

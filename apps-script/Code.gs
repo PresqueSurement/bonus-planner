@@ -1,4 +1,5 @@
 /**
+ * (v2 : ajout de la suppression de lignes)
  * Sauvegarde horodatée des relevés du planificateur de bonus.
  * À coller dans Extensions > Apps Script d'un Google Sheet, puis
  * Déployer > Nouveau déploiement > Application Web
@@ -25,6 +26,7 @@ function out_(obj) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'add') return add_(p);
+  if (p.action === 'del') return del_(p);
   return list_();
 }
 
@@ -46,6 +48,28 @@ function add_(p) {
     }
     sh.appendRow([new Date(), new Date(t), h, m, String(p.lang || '').slice(0, 2), t]);
     return out_({ ok: true });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Supprime la ou les lignes dont l'identifiant (t) correspond : utilisé par le bouton « Supprimer » de la page.
+function del_(p) {
+  const t = Number(p.t);
+  if (!isFinite(t)) return out_({ ok: false, error: 'invalid' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = getSheet_();
+    const last = sh.getLastRow();
+    let n = 0;
+    if (last > 1) {
+      const ids = sh.getRange(2, 6, last - 1, 1).getValues().flat();
+      for (let i = ids.length - 1; i >= 0; i--) {
+        if (Number(ids[i]) === t) { sh.deleteRow(i + 2); n++; }
+      }
+    }
+    return out_({ ok: true, deleted: n });
   } finally {
     lock.releaseLock();
   }
