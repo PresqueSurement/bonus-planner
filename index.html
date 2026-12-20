@@ -812,8 +812,8 @@ function renderCharts(A,R,now){
   const ceil10=v=>Math.ceil(v/10)*10;
   const planH=A.fcH,planM=A.fcM;   // prévision calculée dans analyze()
   const fe=a=>a.length?a[a.length-1].v*1.03:0;
-  const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05),Math.min(fe(planH),90)));
-  const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05),Math.min(fe(planM),80)));
+  const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05),Math.min(fe(planH),130)));
+  const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05),Math.min(fe(planM),160)));
   $('ch-h').innerHTML=lineChart({x0:x0,title:T('chH'),unit:' h',max:mxH,step:10,goals:[{v:40,label:'Bonus 15'+PC+' · 40 h'},{v:70,label:'Bonus 30'+PC+' · 70 h'}],data:HT.map(r=>({t:r.t,v:r.h})),plan:planH});
   $('ch-m').innerHTML=lineChart({x0:x0,title:T('chM'),unit:'',max:mxM,step:10,goals:[{v:25,label:'Bonus 15'+PC+' · 25'},{v:60,label:'Bonus 30'+PC+' · 60'}],data:HT.map(r=>({t:r.t,v:r.m})),plan:planM});
   const sw=(cls,extra)=>'<svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" class="'+cls+'" '+(extra||'')+'/></svg>';
