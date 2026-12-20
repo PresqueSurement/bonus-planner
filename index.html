@@ -468,7 +468,9 @@ fr:{
 
 let state=null;
 const $=id=>document.getElementById(id);
-const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:(l=>l.startsWith('ro')?'ro':l.startsWith('fr')?'fr':'en')((navigator.language||'en').toLowerCase()),touched:false,stamp:null,pending:[],synced:null,hist:[{t:Date.UTC(2026,11,20,15,30),h:12,m:21}]};};
+const SEED={t:Date.UTC(2026,11,20,15,0),h:12,m:21};   // relevé de départ : 20 déc., 16 h (CET)
+const MERGE=5*60000;                                    // deux saisies à moins de 5 min : la dernière remplace la précédente
+const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:(l=>l.startsWith('ro')?'ro':l.startsWith('fr')?'fr':'en')((navigator.language||'en').toLowerCase()),touched:false,stamp:null,pending:[],synced:null,hist:[{...SEED}]};};
 const KEY='holiday-bonus-planner-v1';
 const SYNC_URL='https://script.google.com/macros/s/AKfycbw9h3ObSipJNp1OXdr6qPS8NDH9hg_P0qRIEKm4z-VOmZptmJAVft5zYhFUx19hO4yg/exec';   // URL du script Google (Apps Script). Vide = sauvegarde en ligne désactivée.
 function loadLS(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
@@ -607,7 +609,7 @@ async function cloudLoad(){
     const j=await (await fetch(SYNC_URL+'?action=list')).json();
     const rows=(j.hist||[]).filter(r=>isFinite(r.t)&&isFinite(r.h)&&isFinite(r.m)).sort((p,q)=>p.t-q.t);
     const a=[];
-    rows.forEach(r=>{const l=a[a.length-1];if(l&&r.t-l.t<HOUR)a[a.length-1]=r;else a.push(r);});
+    rows.forEach(r=>{const l=a[a.length-1];if(l&&r.t-l.t<MERGE)a[a.length-1]=r;else a.push(r);});
     if(!a.length)return;
     state.hist=a;const L=a[a.length-1];
     state.hours=L.h;state.members=L.m;state.touched=true;state.stamp=L.t;
@@ -621,7 +623,7 @@ function scheduleLog(){
   logTimer=setTimeout(()=>{
     if(!(state.hours>0||state.members>0))return;
     const t=Date.now(),r={t,h:state.hours,m:state.members},H=state.hist,last=H[H.length-1];
-    if(last&&t-last.t<HOUR)H[H.length-1]=r;else H.push(r);
+    if(last&&t-last.t<MERGE)H[H.length-1]=r;else H.push(r);
     state.pending.push(r);
     commit();cloudFlush();
   },1200);
@@ -702,10 +704,17 @@ function init(){
   if(SYNC_URL){ if(!state.touched)cloudLoad(); cloudFlush(); setInterval(cloudFlush,60000); }
 }
 function start(d){
-  state=Object.assign(defaults(),loadLS(),(d&&d.state)||{});
+  const saved=loadLS();
+  state=Object.assign(defaults(),saved,(d&&d.state)||{});
   state.work=Object.assign(defaults().work,state.work);
   if(!Array.isArray(state.hist))state.hist=defaults().hist;
   if(!Array.isArray(state.pending))state.pending=[];
+  if(!saved.migr1){
+    if(!state.hist.some(r=>r.t===SEED.t))state.hist.push({...SEED});
+    state.hist.sort((p,q)=>p.t-q.t);
+    state.pending.push({...SEED});
+    state.migr1=true;saveLS();
+  }
   init();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
