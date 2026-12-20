@@ -628,21 +628,21 @@ function scheduleLog(){
     commit();cloudFlush();
   },1200);
 }
-const dayShort=k=>new Intl.DateTimeFormat(loc(),{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,11,16+k)));
+const dayShort=t=>new Intl.DateTimeFormat(loc(),{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(t+HOUR));
 const fmtDT=t=>new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(t));
 
 function lineChart(o){
   const W=640,H=250,L=42,R=14,Tp=14,B=30;
-  const x=t=>L+(Math.min(Math.max(t,START),END)-START)/(END-START)*(W-L-R);
+  const x=t=>L+(Math.min(Math.max(t,o.x0),END)-o.x0)/(END-o.x0)*(W-L-R);
   const y=v=>Tp+(1-Math.min(v,o.max)/o.max)*(H-Tp-B);
   let g='';
   for(let v=0;v<=o.max;v+=o.step) g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
-  for(let k=0;k<=14;k+=2) g+='<text x="'+x(START+k*DAY)+'" y="'+(H-8)+'" text-anchor="middle">'+dayShort(k)+'</text>';
+  const stepD=(END-o.x0)/DAY>10?2:1;
+  for(let t=o.x0;t<=END;t+=stepD*DAY) g+='<text x="'+x(t)+'" y="'+(H-8)+'" text-anchor="middle">'+dayShort(t)+'</text>';
   o.goals.forEach(G=>{g+='<line class="tg" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(G.v)+'" y2="'+y(G.v)+'"/><text x="'+(W-R-4)+'" y="'+(y(G.v)-5)+'" text-anchor="end">'+G.label+'</text>';});
   const pts=a=>a.map(p=>x(p.t).toFixed(1)+','+y(p.v).toFixed(1)).join(' ');
   if(o.plan&&o.plan.length>1) g+='<polyline class="pl" points="'+pts(o.plan)+'"/>';
-  const act=[{t:START,v:0}].concat(o.data);
-  g+='<polyline class="ac" points="'+pts(act)+'"/>';
+  g+='<polyline class="ac" points="'+pts(o.data)+'"/>';
   o.data.forEach(p=>{
     g+='<g><title>'+fmtDT(p.t)+' : '+nf(p.v)+o.unit+'</title><circle cx="'+x(p.t)+'" cy="'+y(p.v)+'" r="14" fill="transparent"/><circle class="dot" cx="'+x(p.t)+'" cy="'+y(p.v)+'" r="4.5"/></g>';
   });
@@ -654,6 +654,9 @@ function lineChart(o){
 }
 function renderCharts(A,R,now){
   const H=state.hist.slice().sort((p,q)=>p.t-q.t);
+  // le graphique commence au jour du premier relevé (minuit CET), pas avant
+  const first=Math.min(H.length?H[0].t:now,now);
+  const x0=START+Math.min(13,Math.max(0,Math.floor((first-START)/DAY)))*DAY;
   $('ch-h-t').textContent=T('chH');
   $('ch-m-t').textContent=T('chM');
   const ceil10=v=>Math.ceil(v/10)*10;
@@ -666,8 +669,8 @@ function renderCharts(A,R,now){
   }
   const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05)));
   const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05)));
-  $('ch-h').innerHTML=lineChart({title:T('chH'),unit:' h',max:mxH,step:10,goals:[{v:40,label:'15% · 40 h'},{v:70,label:'30% · 70 h'}],data:H.map(r=>({t:r.t,v:r.h})),plan:planH});
-  $('ch-m').innerHTML=lineChart({title:T('chM'),unit:'',max:mxM,step:10,goals:[{v:25,label:'15% · 25'},{v:60,label:'30% · 60'}],data:H.map(r=>({t:r.t,v:r.m})),plan:planM});
+  $('ch-h').innerHTML=lineChart({x0:x0,title:T('chH'),unit:' h',max:mxH,step:10,goals:[{v:40,label:'15% · 40 h'},{v:70,label:'30% · 70 h'}],data:H.map(r=>({t:r.t,v:r.h})),plan:planH});
+  $('ch-m').innerHTML=lineChart({x0:x0,title:T('chM'),unit:'',max:mxM,step:10,goals:[{v:25,label:'15% · 25'},{v:60,label:'30% · 60'}],data:H.map(r=>({t:r.t,v:r.m})),plan:planM});
   const sw=(cls,extra)=>'<svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" class="'+cls+'" '+(extra||'')+'/></svg>';
   $('legend').innerHTML=
     '<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--accent);stroke-width:2.5"/><circle cx="14" cy="5" r="4.5" style="fill:var(--accent);stroke:var(--surface);stroke-width:2"/></svg>'+T('lgRead')+'</li>'
