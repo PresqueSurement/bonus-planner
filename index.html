@@ -267,6 +267,7 @@ const HOUR=3600000, DAY=86400000;
 const START=Date.UTC(2026,11,15,23,0,0);   // Dec 16, 00:00 CET
 const END=START+14*DAY;                    // Dec 30, 00:00 CET (goal period ends Dec 29, 23:59)
 const HOLIDAYS=[8,9];                      // day index 8 = Dec 24, 9 = Dec 25
+const ACTIVE_FROM=Date.UTC(2026,11,18,23,0);   // 19 déc. 00:00 CET : la modèle a commencé la veille du premier relevé
 const TIERS=[{id:1,pct:15,hours:40,members:25,cap:500},{id:2,pct:30,hours:70,members:60,cap:1500}];
 
 // Spread `need` hours over the days, half an hour at a time, always giving the next half hour to the
@@ -297,11 +298,11 @@ function buildDays(s,now){
 function analyze(s,now){
   const over=now>=END;
   const {k0,leftToday,days,t}=buildDays(s,now);
-  const elapsed=Math.max(0,(t-START)/DAY);
+  const elapsed=Math.max(0,(t-Math.max(START,ACTIVE_FROM))/DAY);   // jours d'activité depuis que la modèle a commencé
   const daysLeft=Math.max(0,(END-Math.max(now,START))/DAY);
   const pace=elapsed>=0.25?{h:s.hours/elapsed,m:s.members/elapsed}:null;
   const yld=s.hours>=3?s.members/s.hours:null;
-  const proj=pace?{h:s.hours+pace.h*daysLeft,m:s.members+pace.m*daysLeft}:null;
+  const proj=pace?{h:s.hours+Math.min(pace.h,s.maxH)*daysLeft,m:s.members+pace.m*daysLeft}:null;   // pas plus que le maximum quotidien
   const nW=days.filter(d=>d.cap>0).length;
   const tiers=TIERS.map(T=>{
     const needH=Math.max(0,T.hours-s.hours), needM=Math.max(0,T.members-s.members);
@@ -768,7 +769,7 @@ function renderCharts(A,R,now){
     return pts;
   };
   const planH=forecast('h',state.maxH,8),            // heures : ralentit peu (constante 8 jours)
-        planM=forecast('m',A.pace?Math.max(2*A.pace.m,3):10,2.5);   // membres : ralentit davantage (2,5 jours), pente limitée à 2× le rythme moyen
+        planM=forecast('m',A.pace?Math.max(1.2*A.pace.m,3):10,2.5);   // membres : ralentit davantage (2,5 jours), pente limitée à 1,2× le rythme moyen
   const fe=a=>a.length?a[a.length-1].v*1.03:0;
   const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05),Math.min(fe(planH),90)));
   const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05),Math.min(fe(planM),80)));
