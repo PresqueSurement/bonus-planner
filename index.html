@@ -757,8 +757,11 @@ function renderCharts(A,R,now){
   const forecast=(key,slopeMax,tau)=>{
     if(A.over||!H.length)return [];
     const L=H[H.length-1],t0=L.t,v0=L[key];
-    let ref=H.find(r=>r.t>=t0-DAY&&r.t<t0-2*HOUR);          // plus ancien relevé des dernières 24 h (au moins 2 h avant)
-    let s=ref?(v0-ref[key])/((t0-ref.t)/DAY):(A.pace?A.pace[key==='h'?'h':'m']:0);   // par jour
+    // pente récente : entre le dernier relevé et le plus proche qui date d'au moins 10 min ; au moins le rythme moyen
+    let ref=null;for(let i=H.length-2;i>=0;i--){if(t0-H[i].t>=10*60000){ref=H[i];break;}}
+    const rec=ref?(v0-ref[key])/((t0-ref.t)/DAY):0;
+    const avg=A.pace?A.pace[key]:0;
+    let s=Math.max(rec,avg);
     s=Math.min(Math.max(s,0),slopeMax);
     const D=(END-t0)/DAY,pts=[];
     for(let i=0;i<=40;i++){const d=D*i/40;pts.push({t:t0+d*DAY,v:v0+s*tau*(1-Math.exp(-d/tau))});}
