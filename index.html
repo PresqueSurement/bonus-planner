@@ -61,12 +61,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .hbox{display:flex;align-items:center;gap:6px;font-weight:800;font-size:1.1rem}
   .hbox input{width:5.2rem!important;text-align:center}
   .tiers-pick{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-  .tier-bar{position:sticky;top:8px;z-index:20}
-  .tier-bar.stuck .tier-card{padding:10px 14px;box-shadow:0 8px 20px -6px rgba(20,27,46,.4)}
-  .tier-bar.stuck .tiers-pick{gap:8px}
-  .tier-bar.stuck #tier-lbl,.tier-bar.stuck .opt small{display:none!important}
-  .tier-bar.stuck .opt span{padding:8px 12px}
-  .tier-bar.stuck .opt input:checked+span{padding:7px 11px}
+  .tier-mini{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(980px,calc(100% - 32px));box-sizing:border-box;z-index:20;display:none;grid-template-columns:1fr 1fr;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 8px 20px -6px rgba(20,27,46,.4)}
+  .tier-mini.show{display:grid}
+  .tm{font:800 1rem var(--font);text-align:left;padding:8px 12px;border-radius:12px;cursor:pointer;border:2px dashed var(--line);filter:grayscale(.7);opacity:.75}
+  .tm.o1{background:var(--warn-bg);color:var(--warn)} .tm.o2{background:var(--good-bg);color:var(--good)}
+  .tm[aria-pressed=true]{filter:none;opacity:1;border-style:solid;border-width:3px;padding:7px 11px}
+  .tm.o1[aria-pressed=true]{border-color:var(--warn)} .tm.o2[aria-pressed=true]{border-color:var(--good)}
+  .tm[aria-pressed=true]::after{content:" \2713"}
   .to-top{position:fixed;right:16px;bottom:16px;z-index:30;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);box-shadow:0 2px 8px rgba(20,27,46,.18);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
   .to-top.show{opacity:1;visibility:visible;transform:none}
   .to-top:hover{color:var(--ink);border-color:var(--muted)}
@@ -100,8 +101,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     body{background:#fff}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .lang,.noprint,button,.del,#in-max-r,.srow input[type=range]{display:none!important}
-    .to-top{display:none!important}
-    .tier-bar{position:static!important;box-shadow:none!important;border:0!important}
+    .to-top,.tier-mini{display:none!important}
     .only-print{display:block;margin:4px 0 0;font-weight:700}
     .card,.tier,.goal{box-shadow:none!important;break-inside:avoid;border:1px solid #666}
     .card{margin-bottom:12px}
@@ -135,7 +135,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <p class="note" id="in-note" aria-live="polite"></p>
   </section>
 
-  <div id="tier-sent" aria-hidden="true" style="height:1px;margin:-20px 0 -1px"></div>
   <div class="tier-bar" id="tier-bar">
    <section class="card tier-card">
     <div class="field tiers-pick" role="radiogroup" aria-labelledby="tier-lbl">
@@ -290,6 +289,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <p class="fineprint" data-i="fine"></p>
   </section>
 </main>
+<div id="tier-mini" class="tier-mini noprint" role="group"><button type="button" class="tm o1" data-t="1"></button><button type="button" class="tm o2" data-t="2"></button></div>
 <button type="button" id="to-top" class="to-top noprint" aria-label="Top" title="Top"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
 <script>
@@ -597,6 +597,7 @@ function applyStatic(){
   document.documentElement.lang=state.lang;
   document.title=T('title');
   document.querySelectorAll('[data-i]').forEach(el=>{el.textContent=T(el.dataset.i);});
+  refreshMini();
   {const tb=$('to-top');if(tb){const l=T('topBtn').replace(/^[^A-Za-zĂ-ž]+/,'');tb.setAttribute('aria-label',l);tb.title=l;}}
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===state.lang)));
   $('care-list').innerHTML=I[state.lang].care.map(x=>'<li>'+x+'</li>').join('');
@@ -612,6 +613,7 @@ function bar(label,val,ticks,max,unit,minPx){
 
 function render(){
   if(!state)return;
+  refreshMini();
   const act=document.activeElement&&document.activeElement.id;
   const now=Date.now();
   applyStatic();
@@ -870,10 +872,15 @@ function watchTop(){
   window.addEventListener('scroll',upd,{passive:true});upd();
   b.addEventListener('click',()=>{const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;window.scrollTo({top:0,behavior:rm?'auto':'smooth'});});
 }
+function refreshMini(){
+  const m=$('tier-mini'),bar=$('tier-bar');if(!m||!bar)return;
+  m.querySelectorAll('.tm').forEach(b=>{const t=+b.dataset.t;b.textContent=T('t'+t);b.setAttribute('aria-pressed',String(state.tier===t));});
+  m.classList.toggle('show',bar.getBoundingClientRect().bottom<0);
+}
 function watchTierBar(){
-  const bar=$('tier-bar'),sent=$('tier-sent');
-  if(!bar||!sent||!('IntersectionObserver' in window))return;
-  new IntersectionObserver(es=>{const e=es[es.length-1];bar.classList.toggle('stuck',!e.isIntersecting&&e.boundingClientRect.top<0);}).observe(sent);
+  const m=$('tier-mini');if(!m)return;
+  m.querySelectorAll('.tm').forEach(b=>b.addEventListener('click',()=>{const r=$('tier-'+b.dataset.t);r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));refreshMini();}));
+  window.addEventListener('scroll',refreshMini,{passive:true});window.addEventListener('resize',refreshMini);refreshMini();
 }
 function init(){
   $('in-hours').value=fmtHMin(state.hours);
