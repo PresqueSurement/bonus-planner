@@ -193,8 +193,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <ul class="legend" id="legend"></ul>
     <div class="hist">
       <h3 data-i="histH">Your readings</h3>
-      <p class="msg" id="sync-status" aria-live="polite" style="margin:0 0 8px"></p>
-      <p class="hint" id="cloud-note" data-i="cloudNote" hidden style="margin:0 0 10px"></p>
+      <p id="sync-status" hidden></p>
+      <p id="cloud-note" hidden></p>
       <div class="scroll"><table id="hist-table"></table></div>
     </div>
   </section>
@@ -740,7 +740,7 @@ function init(){
   $('in-max').addEventListener('change',()=>{$('in-max').value=state.maxH;});
   document.querySelectorAll('input[name=tier]').forEach(r=>r.addEventListener('change',e=>{state.tier=+e.target.value;commit();}));
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{state.lang=b.dataset.lang;commit();}));
-  $('cloud-note').hidden=!SYNC_URL;
+
   try{window.claude?.hot?.snapshot(()=>({state}));}catch(e){}
   render();
   setInterval(render,60000);
