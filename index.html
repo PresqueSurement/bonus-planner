@@ -660,8 +660,8 @@ function render(){
   restore(act);
 }
 let cfgTimer=null;
-function cfgChanged(){state.cfgDirty=true;saveLS();clearTimeout(cfgTimer);cfgTimer=setTimeout(cloudFlush,1500);}
-const cfgOut=()=>JSON.stringify({maxH:state.maxH,tier:state.tier,work:Array.from({length:14},(_,k)=>state.work[k]?1:0).join('')});
+function cfgChanged(){state.cfgTs=Date.now();state.cfgDirty=true;saveLS();clearTimeout(cfgTimer);cfgTimer=setTimeout(cloudFlush,1500);}
+const cfgOut=()=>JSON.stringify({ts:state.cfgTs||0,maxH:state.maxH,tier:state.tier,work:Array.from({length:14},(_,k)=>state.work[k]?1:0).join('')});
 function cfgApply(c){
   if(!c||typeof c!=='object')return;
   if(isFinite(c.maxH))state.maxH=Math.min(12,Math.max(1,+c.maxH));
@@ -694,19 +694,40 @@ async function cloudFlush(){
   }catch(e){}
   flushing=false;render();
 }
-async function cloudLoad(){
+function collapseRows(rows){   // deux relevés à moins de 5 min : on garde le dernier, en retenant l'autre (pour pouvoir le supprimer aussi)
+  const a=[];
+  rows.forEach(r=>{const l=a[a.length-1];if(l&&r.t-l.t<MERGE)a[a.length-1]=Object.assign({},r,{alts:(l.alts||[]).concat(l.t,r.alts||[])});else a.push(Object.assign({},r));});
+  return a;
+}
+function syncInputs(){
+  $('in-hours').value=fmtHMin(state.hours);$('in-members').value=state.members;
+  $('in-max').value=state.maxH;$('in-max-r').value=state.maxH;$('tier-'+state.tier).checked=true;
+}
+const typing=()=>{const a=document.activeElement;return !!(a&&/^in-/.test(a.id||''));};
+let syncing=false;
+// Fusionne ce que la feuille contient (autre appareil, autre onglet) avec cet appareil : la feuille fait foi, sauf pour ce qui n'est pas encore envoyé
+async function cloudSync(){
+  if(!SYNC_URL||syncing)return;
+  syncing=true;
   try{
-    const j=await (await fetch(SYNC_URL+'?action=list')).json();
+    const j=await (await fetch(SYNC_URL+'?action=list&_='+Date.now())).json();
+    if(typing())return;
     const rows=(j.hist||[]).filter(r=>isFinite(r.t)&&isFinite(r.h)&&isFinite(r.m)).sort((p,q)=>p.t-q.t);
-    const a=[];
-    rows.forEach(r=>{const l=a[a.length-1];if(l&&r.t-l.t<MERGE)a[a.length-1]=r;else a.push(r);});
-    if(j.cfg)cfgApply(j.cfg);
-    if(!a.length){if(j.cfg)commit();return;}
-    state.hist=a;const L=a[a.length-1];
-    state.hours=L.h;state.members=L.m;state.touched=true;state.stamp=L.t;
-    $('in-hours').value=fmtHMin(L.h);$('in-members').value=L.m;
-    commit();
+    let changed=false;
+    if(rows.length){
+      const pend=new Set(state.pending.map(r=>r.t)),del=new Set(state.pendingDel);
+      const cloud=rows.filter(r=>!del.has(r.t));
+      const mine=state.hist.filter(r=>pend.has(r.t)&&!cloud.some(c=>c.t===r.t));
+      const merged=collapseRows(cloud.concat(mine).sort((p,q)=>p.t-q.t));
+      if(JSON.stringify(merged.map(r=>[r.t,r.h,r.m]))!==JSON.stringify(state.hist.map(r=>[r.t,r.h,r.m]))){state.hist=merged;changed=true;}
+      const L=merged[merged.length-1];
+      if(L&&(!state.stamp||L.t>state.stamp)&&(L.h!==state.hours||L.m!==state.members)){state.hours=L.h;state.members=L.m;state.stamp=L.t;state.touched=true;changed=true;}
+    }
+    const c=j.cfg;
+    if(c&&!state.cfgDirty&&(c.ts||0)>(state.cfgTs||0)){cfgApply(c);state.cfgTs=c.ts;changed=true;}
+    if(changed){syncInputs();commit();}
   }catch(e){}
+  finally{syncing=false;}
 }
 let logTimer=null;
 function scheduleLog(){
@@ -787,7 +808,7 @@ function renderCharts(A,R,now){
   const idx=state.hist.map((r,i)=>i).sort((a,b)=>state.hist[b].t-state.hist[a].t);
   $('hist-table').innerHTML='<thead><tr><th>'+T('thDate')+'</th><th>'+T('thHrs')+'</th><th>'+T('thMem')+'</th><th></th></tr></thead><tbody>'
     +idx.map(i=>{const r=state.hist[i];return '<tr><td>'+fmtDT(r.t)+'</td><td class="num">'+nf(r.h)+' h</td><td class="num">'+nf(r.m,0)+'</td><td><button type="button" class="del" data-del="'+i+'" aria-label="'+T('delL',{d:fmtDT(r.t)})+'">'+T('del')+'</button></td></tr>';}).join('')+'</tbody>';
-  $('hist-table').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{const r=state.hist.splice(+b.dataset.del,1)[0];const k=state.pending.findIndex(x=>x.t===r.t);if(k>=0)state.pending.splice(k,1);else state.pendingDel.push(r.t);commit();cloudFlush();}));
+  $('hist-table').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{const r=state.hist.splice(+b.dataset.del,1)[0];[r.t].concat(r.alts||[]).forEach(t=>{const k=state.pending.findIndex(x=>x.t===t);if(k>=0)state.pending.splice(k,1);else state.pendingDel.push(t);});commit();cloudFlush();}));
 }
 function restore(id){ if(id&&/^w\d+$/.test(id)){const e=$(id); if(e)e.focus();} }
 
@@ -811,7 +832,19 @@ function init(){
   try{window.claude?.hot?.snapshot(()=>({state}));}catch(e){}
   render();
   setInterval(render,60000);
-  if(SYNC_URL){ if(!state.touched)cloudLoad(); cloudFlush(); setInterval(cloudFlush,60000); }
+  if(SYNC_URL){
+    cloudFlush().then(cloudSync);
+    setInterval(()=>{cloudFlush().then(()=>{if(!document.hidden)cloudSync();});},60000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudSync();});
+    window.addEventListener('focus',cloudSync);
+  }
+  // autre onglet du même navigateur : on reprend ses changements
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||!e.newValue||typing())return;
+    try{const n=JSON.parse(e.newValue);state=Object.assign(defaults(),n);
+      if(!Array.isArray(state.pendingDel))state.pendingDel=[];if(!Array.isArray(state.pending))state.pending=[];if(!Array.isArray(state.hist))state.hist=defaults().hist;
+      state.work=Object.assign(defaults().work,state.work);syncInputs();render();}catch(err){}
+  });
 }
 function start(d){
   const saved=loadLS();
