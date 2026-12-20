@@ -715,7 +715,7 @@ function lineChart(o){
   for(let v=0;v<=o.max;v+=o.step) g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
   const stepD=Math.ceil((END-o.x0)/DAY/5);
   for(let t=o.x0;t<=END;t+=stepD*DAY) g+='<text x="'+x(t)+'" y="'+(H-8)+'" text-anchor="middle">'+dayShort(t)+'</text>';
-  o.goals.forEach((G,i)=>{g+='<line class="tg t'+(i+1)+'" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(G.v)+'" y2="'+y(G.v)+'"/><text class="gt t'+(i+1)+'" x="'+(W-R-4)+'" y="'+(y(G.v)-6)+'" text-anchor="end">'+G.label+'</text>';});
+  o.goals.forEach((G,i)=>{g+='<line class="tg t'+(i+1)+'" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(G.v)+'" y2="'+y(G.v)+'"/><text class="gt t'+(i+1)+'" x="'+(i===0?W-R-4:L+6)+'" y="'+(y(G.v)-6)+'" text-anchor="'+(i===0?'end':'start')+'">'+G.label+'</text>';});
   const pts=a=>a.map(p=>x(p.t).toFixed(1)+','+y(p.v).toFixed(1)).join(' ');
   if(o.plan&&o.plan.length>1) g+='<polyline class="pl" points="'+pts(o.plan)+'"/>';
   g+='<polyline class="ac" points="'+pts(o.data)+'"/>';
