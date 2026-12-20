@@ -376,7 +376,7 @@ en:{
  cloudEmpty:'Nothing saved in the cloud yet.',cloudErr:'Could not reach the cloud backup.',
  syncOk:'Cloud backup: last saved {t}.',syncWait:'Cloud backup: {n} waiting to be sent.',syncNone:'Cloud backup: nothing sent yet.',
  chartsH:'Progress over time',chH:'Cumulative online hours',chM:'Cumulative new paying members',
- lgRead:'Your readings',lgPlan:'Plan for the chosen tier',lgNeed:'Pace needed',lgGoal:'Tier goals',
+ lgRead:'Your readings',lgFc:'Forecast (slowing trend)',lgPlan:'Plan for the chosen tier',lgNeed:'Pace needed',lgGoal:'Tier goals',
  chEmpty:'Enter your numbers above and the curve starts here.',
  histH:'Your readings',thDate:'Date',thHrs:'Hours',thMem:'Members',del:'Delete',delL:'Delete the reading of {d}',
  bkH:'Backup',bkHint:'Your readings are kept in this browser. Copy the backup to keep it or to move it to another device, then paste it in the box and restore.',
@@ -436,7 +436,7 @@ ro:{
  cloudEmpty:'Nu există încă nimic salvat în cloud.',cloudErr:'Nu am putut contacta copia din cloud.',
  syncOk:'Copie în cloud: ultima salvare {t}.',syncWait:'Copie în cloud: {n} în așteptare.',syncNone:'Copie în cloud: încă nimic trimis.',
  chartsH:'Progresul în timp',chH:'Ore online cumulate',chM:'Membri noi plătitori cumulați',
- lgRead:'Cifrele tale',lgPlan:'Planul pentru nivelul ales',lgNeed:'Ritm necesar',lgGoal:'Obiectivele nivelurilor',
+ lgRead:'Cifrele tale',lgFc:'Prognoză (ritm care încetinește)',lgPlan:'Planul pentru nivelul ales',lgNeed:'Ritm necesar',lgGoal:'Obiectivele nivelurilor',
  chEmpty:'Introdu cifrele de mai sus și curba începe aici.',
  histH:'Cifrele introduse',thDate:'Data',thHrs:'Ore',thMem:'Membri',del:'Șterge',delL:'Șterge cifrele din {d}',
  bkH:'Copie de siguranță',bkHint:'Cifrele tale sunt păstrate în acest browser. Copiază copia de siguranță ca s-o păstrezi sau s-o muți pe alt dispozitiv, apoi lipește-o în casetă și restaurează.',
@@ -496,7 +496,7 @@ fr:{
  cloudEmpty:"Rien n'est encore enregistré dans le cloud.",cloudErr:"Impossible de joindre la sauvegarde en ligne.",
  syncOk:"Sauvegarde en ligne : dernier enregistrement {t}.",syncWait:"Sauvegarde en ligne : {n} en attente d'envoi.",syncNone:"Sauvegarde en ligne : rien d'envoyé pour l'instant.",
  chartsH:"Progression dans le temps",chH:"Heures en ligne cumulées",chM:"Nouveaux membres payants cumulés",
- lgRead:"Vos relevés",lgPlan:"Planning du palier choisi",lgNeed:"Rythme nécessaire",lgGoal:"Objectifs des paliers",
+ lgRead:"Vos relevés",lgFc:"Prévision (tendance qui ralentit)",lgPlan:"Planning du palier choisi",lgNeed:"Rythme nécessaire",lgGoal:"Objectifs des paliers",
  chEmpty:"Saisissez vos chiffres ci-dessus et la courbe commence ici.",
  histH:"Vos relevés",thDate:"Date",thHrs:"Heures",thMem:"Membres",del:"Supprimer",delL:"Supprimer le relevé du {d}",
  bkH:"Sauvegarde",bkHint:"Vos relevés sont conservés dans ce navigateur. Copiez la sauvegarde pour la garder ou la transférer sur un autre appareil, puis collez-la dans la zone et restaurez.",
@@ -753,21 +753,28 @@ function renderCharts(A,R,now){
   $('ch-m-t').textContent=T('chM');
   const PC=state.lang==='fr'?' %':'%';
   const ceil10=v=>Math.ceil(v/10)*10;
-  const planH=[],planM=[];
-  if(!A.over){
-    planH.push({t:now,v:state.hours});
-    let c=state.hours;
-    A.days.forEach((d,i)=>{ if(d.work)c+=R.alloc[i]; planH.push({t:START+(d.k+1)*DAY,v:c}); });
-    planM.push({t:now,v:state.members},{t:END,v:Math.max(state.members,R.T.members)});
-  }
-  const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05)));
-  const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05)));
+  // Prévision : tangente aux derniers relevés, puis pente qui diminue (croissance qui ralentit)
+  const forecast=(key,slopeMax)=>{
+    if(A.over||!H.length)return [];
+    const L=H[H.length-1],t0=L.t,v0=L[key];
+    let ref=H.find(r=>r.t>=t0-DAY&&r.t<t0-2*HOUR);          // plus ancien relevé des dernières 24 h (au moins 2 h avant)
+    let s=ref?(v0-ref[key])/((t0-ref.t)/DAY):(A.pace?A.pace[key==='h'?'h':'m']:0);   // par jour
+    s=Math.min(Math.max(s,0),slopeMax);
+    const tau=4;                                              // jours : constante de ralentissement
+    const D=(END-t0)/DAY,pts=[];
+    for(let i=0;i<=40;i++){const d=D*i/40;pts.push({t:t0+d*DAY,v:v0+s*tau*(1-Math.exp(-d/tau))});}
+    return pts;
+  };
+  const planH=forecast('h',state.maxH),planM=forecast('m',60);
+  const fe=a=>a.length?a[a.length-1].v*1.03:0;
+  const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05),Math.min(fe(planH),90)));
+  const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05),Math.min(fe(planM),80)));
   $('ch-h').innerHTML=lineChart({x0:x0,title:T('chH'),unit:' h',max:mxH,step:10,goals:[{v:40,label:'Bonus 15'+PC+' · 40 h'},{v:70,label:'Bonus 30'+PC+' · 70 h'}],data:H.map(r=>({t:r.t,v:r.h})),plan:planH});
   $('ch-m').innerHTML=lineChart({x0:x0,title:T('chM'),unit:'',max:mxM,step:10,goals:[{v:25,label:'Bonus 15'+PC+' · 25'},{v:60,label:'Bonus 30'+PC+' · 60'}],data:H.map(r=>({t:r.t,v:r.m})),plan:planM});
   const sw=(cls,extra)=>'<svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" class="'+cls+'" '+(extra||'')+'/></svg>';
   $('legend').innerHTML=
     '<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--accent);stroke-width:2.5"/><circle cx="14" cy="5" r="4.5" style="fill:var(--accent);stroke:var(--surface);stroke-width:2"/></svg>'+T('lgRead')+'</li>'
-   +'<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--ink);stroke-width:2;stroke-dasharray:7 5;opacity:.75"/></svg>'+T('lgPlan')+' / '+T('lgNeed')+'</li>'
+   +'<li><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" style="stroke:var(--ink);stroke-width:2;stroke-dasharray:7 5;opacity:.75"/></svg>'+T('lgFc')+'</li>'
    +'<li><svg viewBox="0 0 28 10" aria-hidden="true"><rect x="0" y="0" width="28" height="10" rx="2" style="fill:var(--warn-bg);stroke:var(--warn);stroke-width:2"/></svg>Bonus 15'+(state.lang==='fr'?' %':'%')+'</li>'
    +'<li><svg viewBox="0 0 28 10" aria-hidden="true"><rect x="0" y="0" width="28" height="10" rx="2" style="fill:var(--good-bg);stroke:var(--good);stroke-width:2"/></svg>Bonus 30'+(state.lang==='fr'?' %':'%')+'</li>';
   const ss=$('sync-status');
