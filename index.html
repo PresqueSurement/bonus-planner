@@ -330,7 +330,7 @@ en:{
  barH:'Online hours',barM:'New paying members',unitM:'members',
  tiersH:'Both goals compared',
  cardT:'Tier {n} · {p}%',
- chip:{reached:'Reached',ok:'Reachable',demanding:'Demanding',risk:'Members at risk',out:'Out of reach'},
+ chip:{reached:'Reached',ok:'Reachable',demanding:'Demanding',risk:'Members: difficult',out:'Out of reach'},
  rH:'Hours',rM:'New members',rE:'Expected new members',rB:'Bonus',
  hDone:'Reached',gDone:'Goal reached, well done!',gAlmost:'Almost there! Just {n} more',gLeft:'{n} to go',subH:'about {a} h per working day',subM:'about {p} per day (your pace: {r}/day)',subMn:'about {p} per day',hNone:'No working day selected',hGo:'{n} h to go, about {a} h per working day',hShort:'Even at the maximum you reach {m} h, {s} h short',
  mDone:'Reached',mGo:'{n} to go, about {p} per day (your pace: {r}/day)',mGoNoPace:'{n} to go, about {p} per day',
@@ -390,7 +390,7 @@ ro:{
  barH:'Ore online',barM:'Membri noi plătitori',unitM:'membri',
  tiersH:'Cele două obiective comparate',
  cardT:'Nivelul {n} · {p}%',
- chip:{reached:'Atins',ok:'Realizabil',demanding:'Solicitant',risk:'Membri în pericol',out:'Imposibil'},
+ chip:{reached:'Atins',ok:'Realizabil',demanding:'Solicitant',risk:'Membri: dificil',out:'Imposibil'},
  rH:'Ore',rM:'Membri noi',rE:'Membri noi estimați',rB:'Bonus',
  hDone:'Atins',gDone:'Obiectiv atins, bravo!',gAlmost:'Aproape! Încă {n}',gLeft:'Încă {n}',subH:'aproximativ {a} h pe zi lucrată',subM:'aproximativ {p} pe zi (ritmul tău: {r}/zi)',subMn:'aproximativ {p} pe zi',hNone:'Nicio zi de lucru selectată',hGo:'{n} h de făcut, aproximativ {a} h pe zi lucrată',hShort:'Chiar și la maximum ajungi la {m} h, adică lipsesc {s} h',
  mDone:'Atins',mGo:'{n} de adus, aproximativ {p} pe zi (ritmul tău: {r}/zi)',mGoNoPace:'{n} de adus, aproximativ {p} pe zi',
@@ -450,7 +450,7 @@ fr:{
  barH:"Heures en ligne",barM:"Nouveaux membres payants",unitM:"membres",
  tiersH:"Les deux objectifs comparés",
  cardT:"Palier {n} · {p} %",
- chip:{reached:"Atteint",ok:"Réalisable",demanding:"Exigeant",risk:"Membres en danger",out:"Hors de portée"},
+ chip:{reached:"Atteint",ok:"Réalisable",demanding:"Exigeant",risk:"Membres : difficile",out:"Hors de portée"},
  rH:"Heures",rM:"Nouveaux membres",rE:"Nouveaux membres estimés",rB:"Bonus",
  hDone:"Atteint",gDone:"Objectif atteint, bravo !",gAlmost:"Presque ! Encore {n}",gLeft:"Encore {n}",subH:"environ {a} h par jour travaillé",subM:"environ {p} par jour (votre rythme : {r}/jour)",subMn:"environ {p} par jour",hNone:"Aucun jour de travail sélectionné",hGo:"{n} h à faire, environ {a} h par jour travaillé",hShort:"Même au maximum, vous atteignez {m} h, soit {s} h de moins que l'objectif",
  mDone:"Atteint",mGo:"{n} à trouver, environ {p} par jour (votre rythme : {r}/jour)",mGoNoPace:"{n} à trouver, environ {p} par jour",
@@ -555,7 +555,7 @@ function render(){
   $('bars').innerHTML=bar(T('barH'),state.hours,[{v:40,p:15},{v:70,p:30}],Math.max(75,state.hours*1.05),' h',90)+bar(T('barM'),state.members,[{v:25,p:15},{v:60,p:30}],Math.max(65,state.members*1.05),' '+T('unitM'),140);
 
   // tier cards
-  const EMO={reached:'🎉',ok:'👍',demanding:'💪',risk:'⚠️',out:'⛔'};
+  const EMO={reached:'🎉',ok:'👍',demanding:'💪',risk:'🤏',out:'⛔'};
   const goal=(icon,label,cur,target,need,unit,head,sub,bad)=>{
     const st=need===0?'done':bad?'out':need<=0.15*target?'almost':'go';
     const pc=Math.min(100,cur/target*100);
