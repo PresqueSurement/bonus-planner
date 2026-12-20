@@ -754,18 +754,18 @@ function renderCharts(A,R,now){
   const PC=state.lang==='fr'?' %':'%';
   const ceil10=v=>Math.ceil(v/10)*10;
   // Prévision : tangente aux derniers relevés, puis pente qui diminue (croissance qui ralentit)
-  const forecast=(key,slopeMax)=>{
+  const forecast=(key,slopeMax,tau)=>{
     if(A.over||!H.length)return [];
     const L=H[H.length-1],t0=L.t,v0=L[key];
     let ref=H.find(r=>r.t>=t0-DAY&&r.t<t0-2*HOUR);          // plus ancien relevé des dernières 24 h (au moins 2 h avant)
     let s=ref?(v0-ref[key])/((t0-ref.t)/DAY):(A.pace?A.pace[key==='h'?'h':'m']:0);   // par jour
     s=Math.min(Math.max(s,0),slopeMax);
-    const tau=4;                                              // jours : constante de ralentissement
     const D=(END-t0)/DAY,pts=[];
     for(let i=0;i<=40;i++){const d=D*i/40;pts.push({t:t0+d*DAY,v:v0+s*tau*(1-Math.exp(-d/tau))});}
     return pts;
   };
-  const planH=forecast('h',state.maxH),planM=forecast('m',60);
+  const planH=forecast('h',state.maxH,8),            // heures : ralentit peu (constante 8 jours)
+        planM=forecast('m',A.pace?Math.max(2*A.pace.m,3):10,2.5);   // membres : ralentit davantage (2,5 jours), pente limitée à 2× le rythme moyen
   const fe=a=>a.length?a[a.length-1].v*1.03:0;
   const mxH=ceil10(Math.max(75,...H.map(r=>r.h*1.05),Math.min(fe(planH),90)));
   const mxM=ceil10(Math.max(65,...H.map(r=>r.m*1.05),Math.min(fe(planM),80)));
