@@ -267,7 +267,7 @@ const HOUR=3600000, DAY=86400000;
 const START=Date.UTC(2026,11,15,23,0,0);   // Dec 16, 00:00 CET
 const END=START+14*DAY;                    // Dec 30, 00:00 CET (goal period ends Dec 29, 23:59)
 const HOLIDAYS=[8,9];                      // day index 8 = Dec 24, 9 = Dec 25
-const ACTIVE_FROM=Date.UTC(2026,11,18,23,0);   // 19 déc. 00:00 CET : la modèle a commencé la veille du premier relevé
+const ACTIVE_FROM=Date.UTC(2026,11,19,10,0);   // 19 déc. 11:00 CET : début d'activité de la modèle (fin de matinée)
 const TIERS=[{id:1,pct:15,hours:40,members:25,cap:500},{id:2,pct:30,hours:70,members:60,cap:1500}];
 
 // Spread `need` hours over the days, half an hour at a time, always giving the next half hour to the
