@@ -60,7 +60,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .srow input[type=range]{flex:1;min-width:0;height:28px;accent-color:var(--accent);cursor:pointer}
   .hbox{display:flex;align-items:center;gap:6px;font-weight:800;font-size:1.1rem}
   .hbox input{width:5.2rem!important;text-align:center}
-  .tiers-pick{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .tiers-pick{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+  .mxcard{box-sizing:border-box;border:2px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));display:flex;flex-direction:column;gap:2px}
+  .mxcard b{font-size:1.05rem;color:var(--accent)} .mxcard small{color:var(--ink);font-size:.85rem}
+  .mxcard .stepper{margin-top:auto;padding-top:8px;align-self:center}
+  .mxcard .mx-txt{font-size:1.15rem;min-width:5.6rem}
   .tier-mini{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(980px,calc(100% - 32px));box-sizing:border-box;z-index:20;display:none;grid-template-columns:1fr 1fr auto;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 8px 20px -6px rgba(20,27,46,.4)}
   .tier-mini.show{display:grid}
   .tm{font:800 1rem var(--font);text-align:left;padding:8px 12px;border-radius:12px;cursor:pointer;border:2px dashed var(--line);filter:grayscale(.7);opacity:.75}
@@ -138,6 +142,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
       <span class="lbl" id="tier-lbl" style="font-weight:700;display:block;grid-column:1/-1" data-i="tierL">Goal I am aiming for</span>
       <label class="opt o1"><input type="radio" name="tier" id="tier-1" value="1"><span><b data-i="t1"></b><small data-i="t1d"></small></span></label>
       <label class="opt o2"><input type="radio" name="tier" id="tier-2" value="2"><span><b data-i="t2"></b><small data-i="t2d"></small></span></label>
+      <div class="mxcard"><b data-i="maxCardT"></b><small data-i="maxCardD"></small>
+        <span class="stepper"><button type="button" class="mx-dec" aria-label="−">−</button><span class="mx-txt"></span><button type="button" class="mx-inc" aria-label="+">+</button></span></div>
     </div>
    </section>
   </div>
@@ -254,7 +260,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   #plan-table tr.g-hit td,#plan-table tr.g-bonus td{background:color-mix(in srgb,var(--good-bg) 55%,transparent)}
   #plan-table tr.g-hit td.tot,#plan-table tr.g-bonus td.tot{color:var(--good)}
   #plan-table tr.today.g-hit td,#plan-table tr.today.g-bonus td{background:color-mix(in srgb,var(--good-bg) 55%,transparent)}
-  .maxbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:4px 0 2px}
+  .maxbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:6px 0 4px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 25%,transparent)}
+  .maxbar .mx-txt{font-size:1.05rem}
   .mx-l{font-weight:700}
   .stepper{display:inline-flex;align-items:center;gap:8px}
   .stepper button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--accent);background:var(--surface);color:var(--accent);font-size:1.4rem;font-weight:800;line-height:1;cursor:pointer;padding:0}
@@ -283,7 +290,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   <section class="card" aria-labelledby="h-plan">
     <h2 id="h-plan">Your plan</h2>
     <div class="maxbar"><span class="mx-l" data-i="maxL">Maximum hours I accept per day</span>
-      <span class="stepper"><button type="button" class="mx-dec" aria-label="−">−</button><span class="hbox"><input type="number" class="mx-in" inputmode="decimal" min="1" max="12" step="0.5" aria-label="Maximum hours per day"><span aria-hidden="true">h</span></span><button type="button" class="mx-inc" aria-label="+">+</button></span></div>
+      <span class="stepper"><button type="button" class="mx-dec" aria-label="−">−</button><span class="mx-txt"></span><button type="button" class="mx-inc" aria-label="+">+</button></span></div>
     <p class="hint" data-i="maxHint"></p>
 
     <p class="plan-sub" id="plan-sub"></p>
@@ -427,7 +434,7 @@ en:{
  wToday:'Today only has {x} h left before midnight (CET), so today is capped.',
  thWork:'Work',thDay:'Day',thHours:'Hours',thSess:'Sessions',thTot:'Total hours after',
  today:'Today',rest:'Rest day',
- perDay:'h/day',gSoon:'Almost there',gHit:'Goal reached',gBonus:'Bonus hours',
+ maxCardT:'Hours per day',maxCardD:'Adjust to how tired you feel.',perDay:'h/day',gSoon:'Almost there',gHit:'Goal reached',gBonus:'Bonus hours',
  lvl:{light:'Light',steady:'Steady',heavy:'Heavy',vheavy:'Very heavy'},
  workDay:'Work on {d}',
  foot:'Planned total',footEnd:'Total on Dec 29',
@@ -487,7 +494,7 @@ ro:{
  wToday:'Azi mai sunt doar {x} h până la miezul nopții (CET), deci azi este limitat.',
  thWork:'Lucrez',thDay:'Ziua',thHours:'Ore',thSess:'Sesiuni',thTot:'Total ore după',
  today:'Azi',rest:'Zi liberă',
- perDay:'h/zi',gSoon:'Aproape atins',gHit:'Obiectiv atins',gBonus:'Ore bonus',
+ maxCardT:'Ore pe zi',maxCardD:'Ajustează în funcție de oboseală.',perDay:'h/zi',gSoon:'Aproape atins',gHit:'Obiectiv atins',gBonus:'Ore bonus',
  lvl:{light:'Ușoară',steady:'Medie',heavy:'Intensă',vheavy:'Foarte intensă'},
  workDay:'Lucrez în {d}',
  foot:'Total planificat',footEnd:'Total pe 29 decembrie',
@@ -547,7 +554,7 @@ fr:{
  wToday:"Il ne reste que {x} h aujourd'hui avant minuit (CET), la journée est donc plafonnée.",
  thWork:"Je travaille",thDay:"Jour",thHours:"Heures",thSess:"Sessions",thTot:"Total d'heures après",
  today:"Aujourd'hui",rest:"Jour de repos",
- perDay:"h/jour",gSoon:"Bientôt atteint",gHit:"Objectif atteint",gBonus:"Heures bonus",
+ maxCardT:"Heures par jour",maxCardD:"À ajuster selon votre état de fatigue.",perDay:"h/jour",gSoon:"Bientôt atteint",gHit:"Objectif atteint",gBonus:"Heures bonus",
  lvl:{light:"Légère",steady:"Moyenne",heavy:"Chargée",vheavy:"Très chargée"},
  workDay:"Je travaille le {d}",
  foot:"Total prévu",footEnd:"Total au 29 décembre",
