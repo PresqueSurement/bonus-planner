@@ -1,5 +1,5 @@
 /**
- * (v3 : suppression de lignes + réglages enregistrés : plafond d'heures, palier, jours travaillés)
+ * (v4 : la suppression retrouve bien la ligne (millisecondes ignorées) et la liste renvoie l'identifiant exact)
  * Sauvegarde horodatée des relevés du planificateur de bonus.
  * À coller dans Extensions > Apps Script d'un Google Sheet, puis
  * Déployer > Nouveau déploiement > Application Web
@@ -66,8 +66,10 @@ function del_(p) {
     let n = 0;
     if (last > 1) {
       const ids = sh.getRange(2, 6, last - 1, 1).getValues().flat();
+      const sec = Math.floor(t / 1000);
       for (let i = ids.length - 1; i >= 0; i--) {
-        if (Number(ids[i]) === t) { sh.deleteRow(i + 2); n++; }
+        // même seconde : la feuille perd les millisecondes de l'heure affichée
+        if (Math.floor(Number(ids[i]) / 1000) === sec) { sh.deleteRow(i + 2); n++; }
       }
     }
     return out_({ ok: true, deleted: n });
@@ -106,9 +108,9 @@ function list_() {
   const sh = getSheet_();
   const last = sh.getLastRow();
   if (last < 2) return out_({ hist: [], cfg: getCfg_() });
-  const rows = sh.getRange(2, 2, last - 1, 3).getValues();
+  const rows = sh.getRange(2, 2, last - 1, 5).getValues();   // colonnes B à F : saisi le, heures, membres, langue, identifiant
   const hist = rows
-    .map(r => ({ t: new Date(r[0]).getTime(), h: Number(r[1]), m: Number(r[2]) }))
+    .map(r => ({ t: isFinite(Number(r[4])) && Number(r[4]) > 0 ? Number(r[4]) : new Date(r[0]).getTime(), h: Number(r[1]), m: Number(r[2]) }))
     .filter(r => isFinite(r.t) && isFinite(r.h) && isFinite(r.m));
   return out_({ hist: hist, cfg: getCfg_() });
 }
