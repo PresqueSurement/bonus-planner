@@ -302,7 +302,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 const HOUR=3600000, DAY=86400000;
 const START=Date.UTC(2026,11,15,23,0,0);   // Dec 16, 00:00 CET
 const END=START+14*DAY;                    // Dec 30, 00:00 CET (goal period ends Dec 29, 23:59)
-const HOLIDAYS=[8,9];                      // day index 8 = Dec 24, 9 = Dec 25
+const OFF_BY_DEFAULT=[8,9];                // Dec 24 and 25 start unchecked; the model checks them if she wants to work
 const ACTIVE_DAY=3;   // indice du 19 déc. : premier jour d'activité de la modèle
 // Coefficient d'usure : d'un jour de prévision au suivant, le rythme quotidien est multiplié par 0,95 pendant les 3 premiers jours, puis par 0,85
 const wear=j=>Math.max(0,0.95-0.03*(j-1));   // coefficient d'usure du jour j après aujourd'hui : 0,95 puis -0,03 par jour, appliqué en cumulé
@@ -421,11 +421,10 @@ en:{
  planDone:'The hours goal of this tier is already reached. Keep your pace to bring in the missing members.',
  planNoDay:'No working day is selected. Tick at least one day in the table.',
  wShort:'With these settings you can reach {m} h at most, which is {s} h short of the goal. To close the gap: tick more working days, raise the daily maximum, or aim for the other tier.',
- wHoliday:'Working on Dec 24 and 25 as well would lower the average to {a} h per working day.',
  wHeavy:'Several days in a row at 7 h or more. Plan a lighter day to recover.',
  wToday:'Today only has {x} h left before midnight (CET), so today is capped.',
  thWork:'Work',thDay:'Day',thHours:'Hours',thSess:'Sessions',thTot:'Total hours after',
- today:'Today',holiday:'Holiday',rest:'Rest day',
+ today:'Today',rest:'Rest day',
  lvl:{light:'Light',steady:'Steady',heavy:'Heavy',vheavy:'Very heavy'},
  workDay:'Work on {d}',
  foot:'Planned total',footEnd:'Total on Dec 29',
@@ -481,11 +480,10 @@ ro:{
  planDone:'Obiectivul de ore al acestui nivel este deja atins. Păstrează ritmul pentru a aduce membrii care lipsesc.',
  planNoDay:'Nicio zi de lucru nu este selectată. Bifează cel puțin o zi în tabel.',
  wShort:'Cu aceste setări poți ajunge cel mult la {m} h, adică lipsesc {s} h până la obiectiv. Ca să acoperi diferența: bifează mai multe zile de lucru, mărește maximul zilnic sau vizează celălalt nivel.',
- wHoliday:'Dacă lucrezi și pe 24 și 25 decembrie, media scade la {a} h pe zi lucrată.',
  wHeavy:'Mai multe zile la rând cu 7 h sau mai mult. Planifică o zi mai ușoară pentru refacere.',
  wToday:'Azi mai sunt doar {x} h până la miezul nopții (CET), deci azi este limitat.',
  thWork:'Lucrez',thDay:'Ziua',thHours:'Ore',thSess:'Sesiuni',thTot:'Total ore după',
- today:'Azi',holiday:'Sărbătoare',rest:'Zi liberă',
+ today:'Azi',rest:'Zi liberă',
  lvl:{light:'Ușoară',steady:'Medie',heavy:'Intensă',vheavy:'Foarte intensă'},
  workDay:'Lucrez în {d}',
  foot:'Total planificat',footEnd:'Total pe 29 decembrie',
@@ -541,11 +539,10 @@ fr:{
  planDone:"L'objectif d'heures de ce palier est déjà atteint. Gardez le rythme pour amener les membres qui manquent.",
  planNoDay:"Aucun jour de travail n'est sélectionné. Cochez au moins un jour dans le tableau.",
  wShort:"Avec ces réglages, vous pouvez atteindre {m} h au maximum, soit {s} h de moins que l'objectif. Pour combler l'écart : cochez davantage de jours de travail, augmentez le maximum quotidien ou visez l'autre palier.",
- wHoliday:"Travailler aussi les 24 et 25 décembre ferait descendre la moyenne à {a} h par jour travaillé.",
  wHeavy:"Plusieurs jours de suite à 7 h ou plus. Prévoyez une journée plus légère pour récupérer.",
  wToday:"Il ne reste que {x} h aujourd'hui avant minuit (CET), la journée est donc plafonnée.",
  thWork:"Je travaille",thDay:"Jour",thHours:"Heures",thSess:"Sessions",thTot:"Total d'heures après",
- today:"Aujourd'hui",holiday:"Fête",rest:"Jour de repos",
+ today:"Aujourd'hui",rest:"Jour de repos",
  lvl:{light:"Légère",steady:"Moyenne",heavy:"Chargée",vheavy:"Très chargée"},
  workDay:"Je travaille le {d}",
  foot:"Total prévu",footEnd:"Total au 29 décembre",
@@ -569,7 +566,7 @@ fr:{
 let state=null;
 const $=id=>document.getElementById(id);
 const MERGE=5*60000;                                    // deux saisies à moins de 5 min : la dernière remplace la précédente
-const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!HOLIDAYS.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:'ro',touched:false,stamp:null,pending:[],pendingDel:[],synced:null,hist:[]};};
+const defaults=()=>{const w={};for(let k=0;k<14;k++)w[k]=!OFF_BY_DEFAULT.includes(k);return{hours:12,members:21,tier:1,maxH:8,work:w,lang:'ro',touched:false,stamp:null,pending:[],pendingDel:[],synced:null,hist:[]};};
 const KEY='holiday-bonus-planner-v1';
 const SYNC_URL='https://script.google.com/macros/s/AKfycbw9h3ObSipJNp1OXdr6qPS8NDH9hg_P0qRIEKm4z-VOmZptmJAVft5zYhFUx19hO4yg/exec';   // URL du script Google (Apps Script). Vide = sauvegarde en ligne désactivée.
 function loadLS(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
@@ -686,11 +683,6 @@ function render(){
   else if(A.nW===0) $('plan-sub').textContent=T('planNoDay');
   else $('plan-sub').textContent=T('planSub',{n:nf(R.needH),d:A.nW,w:wdWord(A.nW),a:nf(R.avg)});
   if(R.short>0) warns.push(['bad',T('wShort',{m:nf(R.maxReach),s:nf(R.short)})]);
-  if(R.needH>0&&A.days.some(d=>HOLIDAYS.includes(d.k)&&!d.work)){
-    const s2={...state,work:{...state.work,8:true,9:true}};
-    const B=analyze(s2,now).tiers[state.tier-1];
-    if(B.avg!=null&&B.avg<(R.avg??Infinity)) warns.push(['info',T('wHoliday',{a:nf(B.avg)})]);
-  }
   let run=0,heavy=false;
   A.days.forEach((d,i)=>{ if(R.alloc[i]>=7){run++; if(run>=3)heavy=true;} else run=0; });
   if(heavy) warns.push(['warn',T('wHeavy')]);
@@ -699,7 +691,7 @@ function render(){
 
   let tot=state.hours,sum=0;
   const rows=A.days.map((d,i)=>{
-    const h=R.alloc[i],isToday=i===0,hol=HOLIDAYS.includes(d.k);
+    const h=R.alloc[i],isToday=i===0;
     let cells;
     if(!d.work){ cells='<td class="num" colspan="3">'+T('rest')+'</td>'; }
     else {
@@ -710,7 +702,7 @@ function render(){
       cells='<td class="num">'+nf(h)+' h '+(h>0?'<span class="chip chip-'+lv+'">'+I[state.lang].lvl[lv]+'</span>':'')+'</td><td>'+blocks+'</td><td class="num">'+nf(tot)+' h</td>';
     }
     return '<tr class="'+(d.work?'':'off ')+(isToday?'today':'')+'"><td><input type="checkbox" id="w'+d.k+'" data-k="'+d.k+'" '+(d.work?'checked':'')+' aria-label="'+T('workDay',{d:dayLabel(d.k)})+'"></td>'
-     +'<td>'+dayLabel(d.k)+(isToday?'<span class="tag now">'+T('today')+'</span>':'')+(hol?'<span class="tag">'+T('holiday')+'</span>':'')+'</td>'+cells+'</tr>';
+     +'<td>'+dayLabel(d.k)+(isToday?'<span class="tag now">'+T('today')+'</span>':'')+'</td>'+cells+'</tr>';
   }).join('');
   $('plan-table').innerHTML='<thead><tr><th>'+T('thWork')+'</th><th>'+T('thDay')+'</th><th>'+T('thHours')+'</th><th>'+T('thSess')+'</th><th>'+T('thTot')+'</th></tr></thead><tbody>'+rows+'</tbody>'
    +'<tfoot><tr><td></td><td>'+T('foot')+'</td><td class="num">'+nf(sum)+' h</td><td>'+T('footEnd')+'</td><td class="num">'+nf(state.hours+sum)+' h</td></tr></tfoot>';
