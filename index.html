@@ -790,6 +790,7 @@ async function cloudSync(){
       if(JSON.stringify(merged.map(r=>[r.t,r.h,r.m]))!==JSON.stringify(state.hist.map(r=>[r.t,r.h,r.m]))){state.hist=merged;changed=true;}
       const L=merged[merged.length-1];
       if(L&&(!state.stamp||L.t>state.stamp)&&(L.h!==state.hours||L.m!==state.members)){state.hours=L.h;state.members=L.m;state.stamp=L.t;state.touched=true;changed=true;}
+      else if(L&&state.stamp&&L.t<state.stamp&&!state.pending.length&&!state.pendingDel.length&&!logPending&&(L.h!==state.hours||L.m!==state.members)){state.hours=L.h;state.members=L.m;state.stamp=L.t;state.touched=true;changed=true;}   // le dernier relevé a été supprimé ailleurs : on reprend le nouveau dernier
     }
     const c=j.cfg;
     if(c&&!state.cfgDirty&&(c.ts||0)>(state.cfgTs||0)){cfgApply(c);state.cfgTs=c.ts;changed=true;}
@@ -797,10 +798,11 @@ async function cloudSync(){
   }catch(e){}
   finally{syncing=false;}
 }
-let logTimer=null;
+let logTimer=null,logPending=false;
 function scheduleLog(now){
-  clearTimeout(logTimer);
+  clearTimeout(logTimer);logPending=true;
   logTimer=setTimeout(()=>{
+    logPending=false;
     if(!(state.hours>0||state.members>0))return;
     const t=Date.now(),H=state.hist,last=H[H.length-1];
     // relevé précédent : si le dernier est tout récent, il va être remplacé, on compare à celui d'avant
