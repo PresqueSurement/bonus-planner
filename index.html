@@ -887,7 +887,7 @@ function renderCharts(A,R,now){
   const idx=state.hist.map((r,i)=>i).sort((a,b)=>state.hist[b].t-state.hist[a].t);
   $('hist-table').innerHTML='<thead><tr><th>'+T('thDate')+'</th><th>'+T('thHrs')+'</th><th>'+T('thMem')+'</th><th></th></tr></thead><tbody>'
     +idx.map(i=>{const r=state.hist[i];return '<tr><td>'+fmtDT(r.t)+'</td><td class="num">'+nf(r.h)+' h</td><td class="num">'+nf(r.m,0)+'</td><td><button type="button" class="del" data-del="'+i+'" aria-label="'+T('delL',{d:fmtDT(r.t)})+'">'+T('del')+'</button></td></tr>';}).join('')+'</tbody>';
-  $('hist-table').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{const r=state.hist.splice(+b.dataset.del,1)[0];[r.t].concat(r.alts||[]).forEach(t=>{const k=state.pending.findIndex(x=>x.t===t);if(k>=0)state.pending.splice(k,1);else state.pendingDel.push(t);});commit();cloudFlush();}));
+  $('hist-table').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{const di=+b.dataset.del,r=state.hist.splice(di,1)[0];if(di>=state.hist.length&&state.hist.length){const L=state.hist[state.hist.length-1];state.hours=L.h;state.members=L.m;state.stamp=L.t;state.touched=true;syncInputs();}[r.t].concat(r.alts||[]).forEach(t=>{const k=state.pending.findIndex(x=>x.t===t);if(k>=0)state.pending.splice(k,1);else state.pendingDel.push(t);});commit();cloudFlush();}));
 }
 function restore(id){ if(id&&/^w\d+$/.test(id)){const e=$(id); if(e)e.focus();} }
 
