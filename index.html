@@ -308,13 +308,11 @@ const ACTIVE_DAY=3;   // indice du 19 déc. : premier jour d'activité de la mod
 const wear=j=>Math.max(0,0.95-0.03*(j-1));   // coefficient d'usure du jour j après aujourd'hui : 0,95 puis -0,03 par jour, appliqué en cumulé
 const TIERS=[{id:1,pct:15,hours:40,members:25,cap:500},{id:2,pct:30,hours:70,members:60,cap:1500}];
 
-// Front-loaded plan: fill each day up to the chosen maximum, in order, until the needed hours are covered.
-// The days after that stay at 0 h (optional extra).
+// Plan: every ticked day is planned at the maximum the model chose (today: what is left of the day).
+// The total may go well past the goal; she lowers the maximum herself if it is too much.
 function allocate(caps,need){
-  const a=caps.map(()=>0);
-  let left=Math.max(0,need);
-  for(let i=0;i<caps.length&&left>1e-9;i++){const x=Math.min(caps[i],left);a[i]=x;left-=x;}
-  return {alloc:a.map(x=>Math.round(x*2)/2),short:Math.round(left*2)/2};
+  const a=caps.map(x=>need>1e-9?x:0), tot=caps.reduce((p,x)=>p+x,0);
+  return {alloc:a,short:Math.max(0,Math.round((need-tot)*2)/2)};
 }
 function buildDays(s,now){
   const t=Math.min(Math.max(now,START),END-1);
@@ -370,8 +368,8 @@ function analyze(s,now){
     else if(p.short>0) st='out';
     else if(lo!=null&&needM>0&&lo<T.members) st='risk';
     else if(avg!=null&&avg>0.8*s.maxH) st='demanding';
-    const nUsed=p.alloc.filter(x=>x>0).length;
-    return {T,needH,needM,nUsed,avgUsed:nUsed?planned/nUsed:null,alloc:p.alloc,short:p.short,planned,avg,lo,hi,st,
+    let cum=0,nUsed=0;for(let i=0;i<p.alloc.length;i++){if(p.alloc[i]>0){nUsed++;cum+=p.alloc[i];if(cum>=needH-1e-9)break;}}
+    return {T,needH,needM,nUsed,avgUsed:s.maxH,alloc:p.alloc,short:p.short,planned,avg,lo,hi,st,
       perDayM:daysLeft>0?needM/daysLeft:null,
       maxReach:s.hours+days.reduce((a,d)=>a+d.cap,0)};
   });
@@ -386,7 +384,7 @@ en:{
  inH:'Your numbers right now',
  hoursL:'Online hours so far',printBtn:'🖨️ Print',topBtn:'↑ Top',lowAsk:'Careful: the value you entered is lower than the previous one.\n{what}\n\nAre you sure?',lowHrs:'Hours: {a} (before: {b})',lowMem:'Members: {a} (before: {b})',printedOn:'Printed on {d}',hoursHint:'Total since Dec 16, as the dashboard shows it. Member Chat time does not count. You can type 18.5, 18h30 or 18h 11 min.',
  membersL:'New paying members so far',membersHint:'As the dashboard shows it.',
- maxL:'Maximum hours I accept per day',maxHow:'(drag the slider to adjust, or type the number directly in the box)',maxHint:'Between 1 and 12. Around 8 is a comfortable ceiling.',
+ maxL:'Maximum hours I accept per day',maxHow:'(drag the slider to adjust, or type the number directly in the box)',maxHint:'Between 1 and 12. The plan schedules this many hours on every ticked day. If you feel too tired, lower it; if you feel fit, raise it: the plan updates automatically.',
  tierL:'Goal I am aiming for',
  t1:'Tier 1 · 15%',t1d:'40 h and 25 members. Bonus up to $500.',
  t2:'Tier 2 · 30%',t2d:'70 h and 60 members. Bonus up to $1,500.',
@@ -413,8 +411,7 @@ en:{
  eOne:'about {n}',eRange:'about {a} to {b}',eNone:'Not enough data yet',
  bonusTxt:'{p}% of earnings from Dec 30 to Jan 12, up to ${c}',
  planH:'Your plan for Tier {n}',
- planSub:'{n} h still to do: about {a} h a day for {d} {w}, then the goal is reached and everything after is a bonus.',
- extra:'Optional (bonus)',
+ planSub:'{n} h still to do. At {a} h a day, the hours goal is reached after {d} {w}; after that, it is up to you.',
  planDone:'The hours goal of this tier is already reached. Keep your pace to bring in the missing members.',
  planNoDay:'No working day is selected. Tick at least one day in the table.',
  wShort:'With these settings you can reach {m} h at most, which is {s} h short of the goal. To close the gap: tick more working days, raise the daily maximum, or aim for the other tier.',
@@ -446,7 +443,7 @@ ro:{
  inH:'Cifrele tale de acum',
  hoursL:'Ore online până acum',printBtn:'🖨️ Tipărește',topBtn:'↑ Sus',lowAsk:'Atenție: valoarea introdusă este mai mică decât cea anterioară.\n{what}\n\nEști sigură?',lowHrs:'Ore: {a} (înainte: {b})',lowMem:'Membri: {a} (înainte: {b})',printedOn:'Tipărit la {d}',hoursHint:'Totalul de la 16 decembrie, așa cum apare în tabloul de bord. Timpul din Member Chat nu se numără. Poți scrie 18,5, 18h30 sau 18h 11 min.',
  membersL:'Membri noi plătitori până acum',membersHint:'Așa cum apare în tabloul de bord.',
- maxL:'Maximum de ore pe zi pe care le accept',maxHow:'(trage de cursor pentru a ajusta sau scrie direct numărul în casetă)',maxHint:'Între 1 și 12. Aproximativ 8 este un plafon confortabil.',
+ maxL:'Maximum de ore pe zi pe care le accept',maxHow:'(trage de cursor pentru a ajusta sau scrie direct numărul în casetă)',maxHint:'Între 1 și 12. Planul programează atâtea ore în fiecare zi bifată. Dacă te simți prea obosită, scade numărul; dacă ești în formă, crește-l: planul se actualizează automat.',
  tierL:'Obiectivul pe care îl vizez',
  t1:'Nivelul 1 · 15%',t1d:'40 h și 25 de membri. Bonus de până la 500 $.',
  t2:'Nivelul 2 · 30%',t2d:'70 h și 60 de membri. Bonus de până la 1.500 $.',
@@ -473,8 +470,7 @@ ro:{
  eOne:'aproximativ {n}',eRange:'aproximativ {a} – {b}',eNone:'Încă prea puține date',
  bonusTxt:'{p}% din veniturile de pe 30 decembrie – 12 ianuarie, până la {c} $',
  planH:'Planul tău pentru Nivelul {n}',
- planSub:'Mai ai {n} h de făcut: aproximativ {a} h pe zi timp de {d} {w}, apoi obiectivul e atins și restul zilelor sunt bonus.',
- extra:'Opțional (bonus)',
+ planSub:'Mai ai {n} h de făcut. La {a} h pe zi, obiectivul de ore este atins după {d} {w}; după aceea, e la alegerea ta.',
  planDone:'Obiectivul de ore al acestui nivel este deja atins. Păstrează ritmul pentru a aduce membrii care lipsesc.',
  planNoDay:'Nicio zi de lucru nu este selectată. Bifează cel puțin o zi în tabel.',
  wShort:'Cu aceste setări poți ajunge cel mult la {m} h, adică lipsesc {s} h până la obiectiv. Ca să acoperi diferența: bifează mai multe zile de lucru, mărește maximul zilnic sau vizează celălalt nivel.',
@@ -506,7 +502,7 @@ fr:{
  inH:"Vos chiffres du moment",
  hoursL:"Heures en ligne jusqu'à présent",printBtn:"🖨️ Imprimer",topBtn:"↑ Haut",lowAsk:"Attention : la valeur saisie est inférieure à la précédente.\n{what}\n\nEs-tu sûre ?",lowHrs:"Heures : {a} (avant : {b})",lowMem:"Membres : {a} (avant : {b})",printedOn:"Imprimé le {d}",hoursHint:"Total depuis le 16 décembre, tel qu'affiché sur le tableau de bord. Le temps passé en Member Chat ne compte pas. Vous pouvez taper 18,5, 18h30 ou 18h 11 min.",
  membersL:"Nouveaux membres payants jusqu'à présent",membersHint:"Tel qu'affiché sur le tableau de bord.",
- maxL:"Maximum d'heures que j'accepte par jour",maxHow:"(faites glisser la barre pour ajuster, ou tapez directement le nombre dans la case)",maxHint:"Entre 1 et 12. Environ 8 est un plafond confortable.",
+ maxL:"Maximum d'heures que j'accepte par jour",maxHow:"(faites glisser la barre pour ajuster, ou tapez directement le nombre dans la case)",maxHint:"Entre 1 et 12. Le planning prévoit ce nombre d'heures chaque jour coché. Si vous êtes trop fatiguée, baissez-le ; si vous êtes en forme, augmentez-le : le planning se met à jour automatiquement.",
  tierL:"Objectif visé",
  t1:"Palier 1 · 15 %",t1d:"40 h et 25 membres. Bonus jusqu'à 500 $.",
  t2:"Palier 2 · 30 %",t2d:"70 h et 60 membres. Bonus jusqu'à 1 500 $.",
@@ -533,8 +529,7 @@ fr:{
  eOne:"environ {n}",eRange:"environ {a} à {b}",eNone:"Pas encore assez de données",
  bonusTxt:"{p} % des gains du 30 décembre au 12 janvier, jusqu'à {c} $",
  planH:"Votre planning pour le palier {n}",
- planSub:"Il reste {n} h à faire : environ {a} h par jour pendant {d} {w}, puis l'objectif est atteint et tout le reste est du bonus.",
- extra:"Facultatif (bonus)",
+ planSub:"Il reste {n} h à faire. À {a} h par jour, l'objectif d'heures est atteint au bout de {d} {w} ; après, c'est à votre choix.",
  planDone:"L'objectif d'heures de ce palier est déjà atteint. Gardez le rythme pour amener les membres qui manquent.",
  planNoDay:"Aucun jour de travail n'est sélectionné. Cochez au moins un jour dans le tableau.",
  wShort:"Avec ces réglages, vous pouvez atteindre {m} h au maximum, soit {s} h de moins que l'objectif. Pour combler l'écart : cochez davantage de jours de travail, augmentez le maximum quotidien ou visez l'autre palier.",
@@ -698,7 +693,7 @@ function render(){
       const n=h>0?Math.ceil(h/3-1e-9):0;
       const blocks=h<=0?'—':(n===1?fmtHM(h):n+' × '+fmtHM(h/n));
       const lv=h<=4?'light':h<=6.5?'steady':h<=8?'heavy':'vheavy';
-      cells=(h<=0&&R.needH>0)?'<td class="num extra">'+T('extra')+'</td><td>—</td><td class="num">'+nf(tot)+' h</td>':'<td class="num">'+nf(h)+' h '+(h>0?'<span class="chip chip-'+lv+'">'+I[state.lang].lvl[lv]+'</span>':'')+'</td><td>'+blocks+'</td><td class="num">'+nf(tot)+' h</td>';
+      cells='<td class="num">'+nf(h)+' h '+(h>0?'<span class="chip chip-'+lv+'">'+I[state.lang].lvl[lv]+'</span>':'')+'</td><td>'+blocks+'</td><td class="num">'+nf(tot)+' h</td>';
     }
     return '<tr class="'+(d.work?'':'off ')+(isToday?'today':'')+'"><td><input type="checkbox" id="w'+d.k+'" data-k="'+d.k+'" '+(d.work?'checked':'')+' aria-label="'+T('workDay',{d:dayLabel(d.k)})+'"></td>'
      +'<td>'+dayLabel(d.k)+(isToday?'<span class="tag now">'+T('today')+'</span>':'')+'</td>'+cells+'</tr>';
