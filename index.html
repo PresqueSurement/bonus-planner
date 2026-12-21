@@ -256,6 +256,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   </section>
 
   <style>
+  #plan-table td.tot .gchip{display:inline-block;margin-left:6px;font-size:.72rem;white-space:nowrap}
+  .gchip.soon{background:var(--warn-bg);color:var(--warn)}
+  .gchip.hit,.gchip.bonus{background:var(--good-bg);color:var(--good)}
+  #plan-table tr.g-hit td,#plan-table tr.g-bonus td{background:color-mix(in srgb,var(--good-bg) 55%,transparent)}
+  #plan-table tr.g-hit td.tot,#plan-table tr.g-bonus td.tot{color:var(--good)}
+  #plan-table tr.today.g-hit td,#plan-table tr.today.g-bonus td{background:color-mix(in srgb,var(--good-bg) 55%,transparent)}
   .plan-sub{margin:-6px 0 14px;color:var(--muted)}
   .warns{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none}
   .warns li{padding:10px 12px;border-radius:10px;font-weight:600;font-size:.92rem}
@@ -419,6 +425,7 @@ en:{
  wToday:'Today only has {x} h left before midnight (CET), so today is capped.',
  thWork:'Work',thDay:'Day',thHours:'Hours',thSess:'Sessions',thTot:'Total hours after',
  today:'Today',rest:'Rest day',
+ gSoon:'Almost there',gHit:'Goal reached',gBonus:'Bonus hours',
  lvl:{light:'Light',steady:'Steady',heavy:'Heavy',vheavy:'Very heavy'},
  workDay:'Work on {d}',
  foot:'Planned total',footEnd:'Total on Dec 29',
@@ -478,6 +485,7 @@ ro:{
  wToday:'Azi mai sunt doar {x} h până la miezul nopții (CET), deci azi este limitat.',
  thWork:'Lucrez',thDay:'Ziua',thHours:'Ore',thSess:'Sesiuni',thTot:'Total ore după',
  today:'Azi',rest:'Zi liberă',
+ gSoon:'Aproape atins',gHit:'Obiectiv atins',gBonus:'Ore bonus',
  lvl:{light:'Ușoară',steady:'Medie',heavy:'Intensă',vheavy:'Foarte intensă'},
  workDay:'Lucrez în {d}',
  foot:'Total planificat',footEnd:'Total pe 29 decembrie',
@@ -537,6 +545,7 @@ fr:{
  wToday:"Il ne reste que {x} h aujourd'hui avant minuit (CET), la journée est donc plafonnée.",
  thWork:"Je travaille",thDay:"Jour",thHours:"Heures",thSess:"Sessions",thTot:"Total d'heures après",
  today:"Aujourd'hui",rest:"Jour de repos",
+ gSoon:"Bientôt atteint",gHit:"Objectif atteint",gBonus:"Heures bonus",
  lvl:{light:"Légère",steady:"Moyenne",heavy:"Chargée",vheavy:"Très chargée"},
  workDay:"Je travaille le {d}",
  foot:"Total prévu",footEnd:"Total au 29 décembre",
@@ -683,19 +692,23 @@ function render(){
   if(A.leftToday<state.maxH&&A.days[0].work&&R.needH>0) warns.push(['info',T('wToday',{x:nf(A.leftToday)})]);
   $('warns').innerHTML=warns.map(w=>'<li class="'+w[0]+'">'+w[1]+'</li>').join('');
 
-  let tot=state.hours,sum=0;
+  let tot=state.hours,sum=0,hit=R.needH<=0;
   const rows=A.days.map((d,i)=>{
     const h=R.alloc[i],isToday=i===0;
-    let cells;
+    let cells,rc='';
     if(!d.work){ cells='<td class="num" colspan="3">'+T('rest')+'</td>'; }
     else {
-      tot+=h; sum+=h;
+      const before=tot; tot+=h; sum+=h;
+      let gs='',gc='';
+      if(R.needH>0){ if(!hit&&tot>=R.T.hours-1e-9){hit=true;gs='gHit';gc='hit';} else if(hit){gs='gBonus';gc='bonus';} else if(R.T.hours-tot<=state.maxH){gs='gSoon';gc='soon';} }
+      rc=(gc==='bonus'||gc==='hit')?'g-'+gc+' ':'';
+      const gchip=gs?'<span class="chip gchip '+gc+'">'+T(gs)+'</span>':'';
       const n=h>0?Math.ceil(h/3-1e-9):0;
       const blocks=h<=0?'—':(n===1?fmtHM(h):n+' × '+fmtHM(h/n));
       const lv=h<=4?'light':h<=6.5?'steady':h<=8?'heavy':'vheavy';
-      cells='<td class="num">'+nf(h)+' h '+(h>0?'<span class="chip chip-'+lv+'">'+I[state.lang].lvl[lv]+'</span>':'')+'</td><td>'+blocks+'</td><td class="num">'+nf(tot)+' h</td>';
+      cells='<td class="num">'+nf(h)+' h '+(h>0?'<span class="chip chip-'+lv+'">'+I[state.lang].lvl[lv]+'</span>':'')+'</td><td>'+blocks+'</td><td class="num tot">'+nf(tot)+' h '+gchip+'</td>';
     }
-    return '<tr class="'+(d.work?'':'off ')+(isToday?'today':'')+'"><td><input type="checkbox" id="w'+d.k+'" data-k="'+d.k+'" '+(d.work?'checked':'')+' aria-label="'+T('workDay',{d:dayLabel(d.k)})+'"></td>'
+    return '<tr class="'+(d.work?'':'off ')+rc+(isToday?'today':'')+'"><td><input type="checkbox" id="w'+d.k+'" data-k="'+d.k+'" '+(d.work?'checked':'')+' aria-label="'+T('workDay',{d:dayLabel(d.k)})+'"></td>'
      +'<td>'+dayLabel(d.k)+(isToday?'<span class="tag now">'+T('today')+'</span>':'')+'</td>'+cells+'</tr>';
   }).join('');
   $('plan-table').innerHTML='<thead><tr><th>'+T('thWork')+'</th><th>'+T('thDay')+'</th><th>'+T('thHours')+'</th><th>'+T('thSess')+'</th><th>'+T('thTot')+'</th></tr></thead><tbody>'+rows+'</tbody>'
