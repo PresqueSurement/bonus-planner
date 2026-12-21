@@ -308,18 +308,13 @@ const ACTIVE_DAY=3;   // indice du 19 déc. : premier jour d'activité de la mod
 const wear=j=>Math.max(0,0.95-0.03*(j-1));   // coefficient d'usure du jour j après aujourd'hui : 0,95 puis -0,03 par jour, appliqué en cumulé
 const TIERS=[{id:1,pct:15,hours:40,members:25,cap:500},{id:2,pct:30,hours:70,members:60,cap:1500}];
 
-// Spread `need` hours over the days, half an hour at a time, always giving the next half hour to the
-// lightest day that still has room. Earlier days win ties, so the schedule is slightly front-loaded.
+// Front-loaded plan: fill each day up to the chosen maximum, in order, until the needed hours are covered.
+// The days after that stay at 0 h (optional extra).
 function allocate(caps,need){
-  const c=caps.map(x=>Math.floor(x*2+1e-9)), a=caps.map(()=>0);
-  let left=Math.max(0,Math.ceil(need*2-1e-9));
-  while(left>0){
-    let b=-1;
-    for(let i=0;i<c.length;i++) if(a[i]<c[i]&&(b<0||a[i]<a[b])) b=i;
-    if(b<0) break;
-    a[b]++; left--;
-  }
-  return {alloc:a.map(x=>x/2),short:left/2};
+  const a=caps.map(()=>0);
+  let left=Math.max(0,need);
+  for(let i=0;i<caps.length&&left>1e-9;i++){const x=Math.min(caps[i],left);a[i]=x;left-=x;}
+  return {alloc:a.map(x=>Math.round(x*2)/2),short:Math.round(left*2)/2};
 }
 function buildDays(s,now){
   const t=Math.min(Math.max(now,START),END-1);
@@ -375,7 +370,8 @@ function analyze(s,now){
     else if(p.short>0) st='out';
     else if(lo!=null&&needM>0&&lo<T.members) st='risk';
     else if(avg!=null&&avg>0.8*s.maxH) st='demanding';
-    return {T,needH,needM,alloc:p.alloc,short:p.short,planned,avg,lo,hi,st,
+    const nUsed=p.alloc.filter(x=>x>0).length;
+    return {T,needH,needM,nUsed,avgUsed:nUsed?planned/nUsed:null,alloc:p.alloc,short:p.short,planned,avg,lo,hi,st,
       perDayM:daysLeft>0?needM/daysLeft:null,
       maxReach:s.hours+days.reduce((a,d)=>a+d.cap,0)};
   });
@@ -417,7 +413,8 @@ en:{
  eOne:'about {n}',eRange:'about {a} to {b}',eNone:'Not enough data yet',
  bonusTxt:'{p}% of earnings from Dec 30 to Jan 12, up to ${c}',
  planH:'Your plan for Tier {n}',
- planSub:'{n} h still to do over {d} {w}: about {a} h per working day.',
+ planSub:'{n} h still to do: about {a} h a day for {d} {w}, then the goal is reached and everything after is a bonus.',
+ extra:'Optional (bonus)',
  planDone:'The hours goal of this tier is already reached. Keep your pace to bring in the missing members.',
  planNoDay:'No working day is selected. Tick at least one day in the table.',
  wShort:'With these settings you can reach {m} h at most, which is {s} h short of the goal. To close the gap: tick more working days, raise the daily maximum, or aim for the other tier.',
@@ -476,7 +473,8 @@ ro:{
  eOne:'aproximativ {n}',eRange:'aproximativ {a} – {b}',eNone:'Încă prea puține date',
  bonusTxt:'{p}% din veniturile de pe 30 decembrie – 12 ianuarie, până la {c} $',
  planH:'Planul tău pentru Nivelul {n}',
- planSub:'Mai ai {n} h de făcut în {d} {w}: aproximativ {a} h pe zi lucrată.',
+ planSub:'Mai ai {n} h de făcut: aproximativ {a} h pe zi timp de {d} {w}, apoi obiectivul e atins și restul zilelor sunt bonus.',
+ extra:'Opțional (bonus)',
  planDone:'Obiectivul de ore al acestui nivel este deja atins. Păstrează ritmul pentru a aduce membrii care lipsesc.',
  planNoDay:'Nicio zi de lucru nu este selectată. Bifează cel puțin o zi în tabel.',
  wShort:'Cu aceste setări poți ajunge cel mult la {m} h, adică lipsesc {s} h până la obiectiv. Ca să acoperi diferența: bifează mai multe zile de lucru, mărește maximul zilnic sau vizează celălalt nivel.',
@@ -535,7 +533,8 @@ fr:{
  eOne:"environ {n}",eRange:"environ {a} à {b}",eNone:"Pas encore assez de données",
  bonusTxt:"{p} % des gains du 30 décembre au 12 janvier, jusqu'à {c} $",
  planH:"Votre planning pour le palier {n}",
- planSub:"Il reste {n} h à faire sur {d} {w} : environ {a} h par jour travaillé.",
+ planSub:"Il reste {n} h à faire : environ {a} h par jour pendant {d} {w}, puis l'objectif est atteint et tout le reste est du bonus.",
+ extra:"Facultatif (bonus)",
  planDone:"L'objectif d'heures de ce palier est déjà atteint. Gardez le rythme pour amener les membres qui manquent.",
  planNoDay:"Aucun jour de travail n'est sélectionné. Cochez au moins un jour dans le tableau.",
  wShort:"Avec ces réglages, vous pouvez atteindre {m} h au maximum, soit {s} h de moins que l'objectif. Pour combler l'écart : cochez davantage de jours de travail, augmentez le maximum quotidien ou visez l'autre palier.",
@@ -681,7 +680,7 @@ function render(){
   if(A.over){ $('plan-sub').textContent=T('over'); $('plan-table').innerHTML=''; $('warns').innerHTML=''; restore(act); return; }
   if(R.needH===0) $('plan-sub').textContent=T('planDone');
   else if(A.nW===0) $('plan-sub').textContent=T('planNoDay');
-  else $('plan-sub').textContent=T('planSub',{n:nf(R.needH),d:A.nW,w:wdWord(A.nW),a:nf(R.avg)});
+  else $('plan-sub').textContent=T('planSub',{n:nf(R.needH),d:R.nUsed,w:wdWord(R.nUsed),a:nf(R.avgUsed)});
   if(R.short>0) warns.push(['bad',T('wShort',{m:nf(R.maxReach),s:nf(R.short)})]);
   let run=0,heavy=false;
   A.days.forEach((d,i)=>{ if(R.alloc[i]>=7){run++; if(run>=3)heavy=true;} else run=0; });
@@ -699,7 +698,7 @@ function render(){
       const n=h>0?Math.ceil(h/3-1e-9):0;
       const blocks=h<=0?'—':(n===1?fmtHM(h):n+' × '+fmtHM(h/n));
       const lv=h<=4?'light':h<=6.5?'steady':h<=8?'heavy':'vheavy';
-      cells='<td class="num">'+nf(h)+' h '+(h>0?'<span class="chip chip-'+lv+'">'+I[state.lang].lvl[lv]+'</span>':'')+'</td><td>'+blocks+'</td><td class="num">'+nf(tot)+' h</td>';
+      cells=(h<=0&&R.needH>0)?'<td class="num extra">'+T('extra')+'</td><td>—</td><td class="num">'+nf(tot)+' h</td>':'<td class="num">'+nf(h)+' h '+(h>0?'<span class="chip chip-'+lv+'">'+I[state.lang].lvl[lv]+'</span>':'')+'</td><td>'+blocks+'</td><td class="num">'+nf(tot)+' h</td>';
     }
     return '<tr class="'+(d.work?'':'off ')+(isToday?'today':'')+'"><td><input type="checkbox" id="w'+d.k+'" data-k="'+d.k+'" '+(d.work?'checked':'')+' aria-label="'+T('workDay',{d:dayLabel(d.k)})+'"></td>'
      +'<td>'+dayLabel(d.k)+(isToday?'<span class="tag now">'+T('today')+'</span>':'')+'</td>'+cells+'</tr>';
