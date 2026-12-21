@@ -61,7 +61,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .hbox{display:flex;align-items:center;gap:6px;font-weight:800;font-size:1.1rem}
   .hbox input{width:5.2rem!important;text-align:center}
   .tiers-pick{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-  .tier-mini{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(980px,calc(100% - 32px));box-sizing:border-box;z-index:20;display:none;grid-template-columns:1fr 1fr;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 8px 20px -6px rgba(20,27,46,.4)}
+  .tier-mini{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(980px,calc(100% - 32px));box-sizing:border-box;z-index:20;display:none;grid-template-columns:1fr 1fr auto;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 8px 20px -6px rgba(20,27,46,.4)}
   .tier-mini.show{display:grid}
   .tm{font:800 1rem var(--font);text-align:left;padding:8px 12px;border-radius:12px;cursor:pointer;border:2px dashed var(--line);filter:grayscale(.7);opacity:.75}
   .tm.o1{background:var(--warn-bg);color:var(--warn)} .tm.o2{background:var(--good-bg);color:var(--good)}
@@ -127,14 +127,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
         <label for="in-members" data-i="membersL">New paying members so far</label>
         <input type="number" id="in-members" inputmode="numeric" min="0" step="1">
         <p class="hint" data-i="membersHint"></p>
-      </div>
-      <div class="field wide">
-        <label for="in-max" id="lbl-max"><span data-i="maxL">Maximum hours I accept per day</span> <span class="how" data-i="maxHow">(drag the slider to adjust, or type the number directly in the box)</span></label>
-        <div class="srow">
-          <input type="range" id="in-max-r" min="1" max="12" step="0.5" aria-labelledby="lbl-max">
-          <span class="hbox"><input type="number" id="in-max" inputmode="decimal" min="1" max="12" step="0.5"><span aria-hidden="true">h</span></span>
-        </div>
-        <p class="hint" data-i="maxHint"></p>
       </div>
     </div>
     <p class="note" id="in-note" aria-live="polite"></p>
@@ -262,6 +254,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   #plan-table tr.g-hit td,#plan-table tr.g-bonus td{background:color-mix(in srgb,var(--good-bg) 55%,transparent)}
   #plan-table tr.g-hit td.tot,#plan-table tr.g-bonus td.tot{color:var(--good)}
   #plan-table tr.today.g-hit td,#plan-table tr.today.g-bonus td{background:color-mix(in srgb,var(--good-bg) 55%,transparent)}
+  .maxbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:4px 0 2px}
+  .mx-l{font-weight:700}
+  .stepper{display:inline-flex;align-items:center;gap:8px}
+  .stepper button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--accent);background:var(--surface);color:var(--accent);font-size:1.4rem;font-weight:800;line-height:1;cursor:pointer;padding:0}
+  .stepper button:hover{background:var(--accent);color:var(--accent-ink)}
+  .stepper .mx-txt{min-width:4.2rem;text-align:center;font-weight:800;white-space:nowrap}
+  .stepper.mini button{width:34px;height:34px;font-size:1.2rem}
   .plan-sub{margin:-6px 0 14px;color:var(--muted)}
   .warns{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none}
   .warns li{padding:10px 12px;border-radius:10px;font-weight:600;font-size:.92rem}
@@ -283,6 +282,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   </style>
   <section class="card" aria-labelledby="h-plan">
     <h2 id="h-plan">Your plan</h2>
+    <div class="maxbar"><span class="mx-l" data-i="maxL">Maximum hours I accept per day</span>
+      <span class="stepper"><button type="button" class="mx-dec" aria-label="−">−</button><span class="hbox"><input type="number" class="mx-in" inputmode="decimal" min="1" max="12" step="0.5" aria-label="Maximum hours per day"><span aria-hidden="true">h</span></span><button type="button" class="mx-inc" aria-label="+">+</button></span></div>
+    <p class="hint" data-i="maxHint"></p>
 
     <p class="plan-sub" id="plan-sub"></p>
     <ul class="warns" id="warns"></ul>
@@ -300,7 +302,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
     <p class="fineprint" data-i="fine"></p>
   </section>
 </main>
-<div id="tier-mini" class="tier-mini noprint" role="group"><button type="button" class="tm o1" data-t="1"></button><button type="button" class="tm o2" data-t="2"></button></div>
+<div id="tier-mini" class="tier-mini noprint" role="group"><button type="button" class="tm o1" data-t="1"></button><button type="button" class="tm o2" data-t="2"></button><span class="stepper mini"><button type="button" class="mx-dec" aria-label="−">−</button><span class="mx-txt"></span><button type="button" class="mx-inc" aria-label="+">+</button></span></div>
 <button type="button" id="to-top" class="to-top noprint" aria-label="Top" title="Top"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
 <script>
@@ -425,7 +427,7 @@ en:{
  wToday:'Today only has {x} h left before midnight (CET), so today is capped.',
  thWork:'Work',thDay:'Day',thHours:'Hours',thSess:'Sessions',thTot:'Total hours after',
  today:'Today',rest:'Rest day',
- gSoon:'Almost there',gHit:'Goal reached',gBonus:'Bonus hours',
+ perDay:'h/day',gSoon:'Almost there',gHit:'Goal reached',gBonus:'Bonus hours',
  lvl:{light:'Light',steady:'Steady',heavy:'Heavy',vheavy:'Very heavy'},
  workDay:'Work on {d}',
  foot:'Planned total',footEnd:'Total on Dec 29',
@@ -485,7 +487,7 @@ ro:{
  wToday:'Azi mai sunt doar {x} h până la miezul nopții (CET), deci azi este limitat.',
  thWork:'Lucrez',thDay:'Ziua',thHours:'Ore',thSess:'Sesiuni',thTot:'Total ore după',
  today:'Azi',rest:'Zi liberă',
- gSoon:'Aproape atins',gHit:'Obiectiv atins',gBonus:'Ore bonus',
+ perDay:'h/zi',gSoon:'Aproape atins',gHit:'Obiectiv atins',gBonus:'Ore bonus',
  lvl:{light:'Ușoară',steady:'Medie',heavy:'Intensă',vheavy:'Foarte intensă'},
  workDay:'Lucrez în {d}',
  foot:'Total planificat',footEnd:'Total pe 29 decembrie',
@@ -545,7 +547,7 @@ fr:{
  wToday:"Il ne reste que {x} h aujourd'hui avant minuit (CET), la journée est donc plafonnée.",
  thWork:"Je travaille",thDay:"Jour",thHours:"Heures",thSess:"Sessions",thTot:"Total d'heures après",
  today:"Aujourd'hui",rest:"Jour de repos",
- gSoon:"Bientôt atteint",gHit:"Objectif atteint",gBonus:"Heures bonus",
+ perDay:"h/jour",gSoon:"Bientôt atteint",gHit:"Objectif atteint",gBonus:"Heures bonus",
  lvl:{light:"Légère",steady:"Moyenne",heavy:"Chargée",vheavy:"Très chargée"},
  workDay:"Je travaille le {d}",
  foot:"Total prévu",footEnd:"Total au 29 décembre",
@@ -728,7 +730,7 @@ function cfgApply(c){
   if(isFinite(c.maxH))state.maxH=Math.min(12,Math.max(1,+c.maxH));
   if(c.tier===1||c.tier===2)state.tier=c.tier;
   if(typeof c.work==='string'&&c.work.length===14)for(let k=0;k<14;k++)state.work[k]=c.work[k]==='1';
-  $('in-max').value=state.maxH;$('in-max-r').value=state.maxH;$('tier-'+state.tier).checked=true;
+  showMax();$('tier-'+state.tier).checked=true;
 }
 let flushing=false;
 async function cloudFlush(){
@@ -762,7 +764,7 @@ function collapseRows(rows){   // deux relevés à moins de 5 min : on garde le 
 }
 function syncInputs(){
   $('in-hours').value=fmtHMin(state.hours);$('in-members').value=state.members;
-  $('in-max').value=state.maxH;$('in-max-r').value=state.maxH;$('tier-'+state.tier).checked=true;
+  showMax();$('tier-'+state.tier).checked=true;
 }
 const typing=()=>{const a=document.activeElement;return !!(a&&/^in-/.test(a.id||''));};
 let syncing=false;
@@ -890,8 +892,14 @@ function watchTop(){
   window.addEventListener('scroll',upd,{passive:true});upd();
   b.addEventListener('click',()=>{const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;window.scrollTo({top:0,behavior:rm?'auto':'smooth'});});
 }
+function showMax(skip){
+  document.querySelectorAll('.mx-in').forEach(i=>{if(i!==skip)i.value=state.maxH;});
+  document.querySelectorAll('.mx-txt').forEach(t=>{t.textContent=nf(state.maxH)+' '+T('perDay');});
+}
+function setMax(x,skip){x=Math.min(12,Math.max(1,x));if(x===state.maxH){showMax(skip);return;}state.maxH=x;showMax(skip);commit();cfgChanged();}
 function refreshMini(){
   const m=$('tier-mini'),bar=$('tier-bar');if(!m||!bar)return;
+  showMax();
   m.querySelectorAll('.tm').forEach(b=>{const t=+b.dataset.t;b.textContent=T('t'+t);b.setAttribute('aria-pressed',String(state.tier===t));});
   m.classList.toggle('show',bar.getBoundingClientRect().bottom<0);
 }
@@ -903,7 +911,7 @@ function watchTierBar(){
 function init(){
   $('in-hours').value=fmtHMin(state.hours);
   $('in-members').value=state.members;
-  $('in-max').value=state.maxH;
+  showMax();
   $('tier-'+state.tier).checked=true;
   const touch=()=>{state.touched=true;state.stamp=Date.now();scheduleLog();};
   $('in-hours').addEventListener('input',e=>{const x=parseHours(e.target.value);e.target.setAttribute('aria-invalid',String(x===null||x>500));if(x===null||x>500)return;state.hours=x;touch();commit();});
@@ -911,10 +919,12 @@ function init(){
   $('in-hours').addEventListener('change',e=>{scheduleLog(true);e.target.setAttribute('aria-invalid','false');e.target.value=fmtHMin(state.hours);});
   $('in-members').addEventListener('change',()=>scheduleLog(true));
   $('in-members').addEventListener('input',e=>{const x=parseInt(e.target.value,10);state.members=isFinite(x)&&x>0?x:0;touch();commit();});
-  $('in-max-r').value=state.maxH;
-  $('in-max-r').addEventListener('input',e=>{state.maxH=+e.target.value;$('in-max').value=state.maxH;commit();cfgChanged();});
-  $('in-max').addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));if(!isFinite(x))return;state.maxH=Math.min(12,Math.max(1,x));$('in-max-r').value=state.maxH;commit();cfgChanged();});
-  $('in-max').addEventListener('change',()=>{$('in-max').value=state.maxH;});
+  document.querySelectorAll('.mx-dec').forEach(b=>b.addEventListener('click',()=>setMax(state.maxH-0.5)));
+  document.querySelectorAll('.mx-inc').forEach(b=>b.addEventListener('click',()=>setMax(state.maxH+0.5)));
+  document.querySelectorAll('.mx-in').forEach(i=>{
+    i.addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));if(!isFinite(x)||x<1||x>12)return;setMax(x,e.target);});
+    i.addEventListener('change',()=>showMax());
+  });
   document.querySelectorAll('input[name=tier]').forEach(r=>r.addEventListener('change',e=>{state.tier=+e.target.value;commit();cfgChanged();}));
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{state.lang=b.dataset.lang;commit();}));
 
